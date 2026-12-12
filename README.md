@@ -23,6 +23,10 @@ Threads와 X에서 자랑하던 AI 에이전트 제작 앱들을 한 차트에 �
 | `api/register.js` | 공개 등록 POST / 관리자 삭제 DELETE |
 | `api/postlikes.js` | 원문 게시물 좋아요 재수집 (Threads embed / X syndication, 1시간 캐시) |
 | `api/_shared.js` | 수집 항목 id·원문 URL 목록, Blob 저장소 헬퍼 |
+| `invites.html` | AI 에이전트 초대권 나눔 페이지 (정적) |
+| `api/invites.js` | 초대권 목록 GET / 올리기 POST / 관리자 삭제 DELETE |
+| `api/invite-action.js` | POST {id, action: used\|dead} 사용·안 됨 신고 카운터 |
+| `api/_invites.js` | 초대권 서비스·공식 도메인 목록, Blob(`invites/<id>.json`) 헬퍼 |
 | `deploy.py` | 메인테이너용 배포 스크립트 |
 
 표시 좋아요 = max(수집 시점 좋아요, 원문에서 다시 가져온 좋아요) + 공유 카운터.
@@ -91,6 +95,17 @@ Vercel 프로젝트 `ai-agent-app-chart`에 배포합니다. GitHub 레포를 Ve
 curl -X DELETE "https://ai-agent-app-chart.vercel.app/api/register?id=<id>" \
   -H "x-admin-key: $ADMIN_KEY"
 ```
+
+초대권 id는 `/api/invites` 응답의 `invites` 배열에서 확인합니다.
+
+```bash
+curl -X DELETE "https://ai-agent-app-chart.vercel.app/api/invites?id=<id>" \
+  -H "x-admin-key: $ADMIN_KEY"
+```
+
+초대권은 남은 횟수가 0이 되거나, 만료일이 지나거나, '안 돼요' 신고가 3번 쌓이면 목록에서 빠집니다.
+초대 링크는 `api/_invites.js`의 `SERVICES`에 적힌 공식 도메인만 받고, 판매·거래로 보이는 문구는 거절합니다.
+새 서비스는 `SERVICES`에 이름과 공식 도메인을 추가하면 됩니다.
 
 ## 한계
 
