@@ -91,6 +91,45 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 .rowshare:active{background:#262626;color:#fff}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;font-weight:800;font-size:14px;padding:12px 20px;border-radius:24px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;background:#161616;border:1px solid #333;border-radius:12px;padding:4px}
+.tabs button{flex:1;background:none;border:0;color:#bbb;font-weight:800;font-size:14px;padding:10px 6px;border-radius:9px;cursor:pointer}
+.tabs button.on{background:#fff;color:#111}
+.tabnote{color:#999;font-size:12.5px;line-height:1.5;margin:0 2px 10px}
+.tabnote b{color:#ffd23e}
+.mascot{cursor:pointer;background:none;border:0;color:inherit;font:inherit;padding:0;border-radius:10px}
+.mascot.on span{background:#ffd23e}
+.mascot.off{opacity:.35}
+.mascot em{display:block;font-style:normal;font-size:10px;color:#999;margin-top:2px}
+.filterbar{display:none;align-items:center;gap:8px;font-size:13px;color:#bbb;margin:0 2px 10px}
+.filterbar.show{display:flex}
+.filterbar button{background:none;border:1px solid #444;color:#fff;border-radius:14px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.orig-likes{color:#888;font-size:11.5px;margin-top:2px}
+.like .unit{font-size:10px;color:#888;font-weight:700}
+@media (max-width:600px){
+ header{padding:22px 0 14px}
+ h1{font-size:clamp(40px,12vw,64px);margin:8px 0 6px}
+ .kicker{font-size:11px;letter-spacing:.2em}
+ .hot{top:18px;font-size:13px}
+ .sub{font-size:13.5px}
+ .mascots{flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:14px -16px 0;padding:0 16px 4px;scrollbar-width:none}
+ .mascots::-webkit-scrollbar{display:none}
+ .mascot{width:52px;flex:none}
+ .mascot .face{width:34px;height:34px}
+ .mascot .face::before,.mascot .face::after{top:12px;width:5px;height:6px}
+ .mascot .face::before{left:9px}.mascot .face::after{right:9px}
+ .mascot .mouth{top:20px;width:11px;height:6px}
+ .live{padding:10px 0;font-size:12px}
+ .regbtn{padding:11px;font-size:15px;margin:2px 0 10px}
+ .regbtn small{display:none}
+ .row{gap:9px;padding:10px 2px}
+ .rank{font-size:26px;width:34px}
+ .move{width:28px;font-size:11px}
+ .cover{width:48px;height:48px}
+ .cover-init{font-size:20px}
+ .rowshare{padding:6px 7px}
+}
+.name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+.gap{white-space:normal}
 @keyframes flash{0%{background:#3a0d16}100%{background:transparent}}
 </style>
 </head>
@@ -100,7 +139,7 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <div class="hot">LIVE 순위전</div>
 <div class="kicker">THREADS × X · 바이브코딩 앱 순위전</div>
 <h1>AI Agent<br>App Chart<span class="dot">.</span></h1>
-<p class="sub"><span class="hook">Claude·Codex·Cursor가 만든 앱, 누가 1위?</span><br>Threads와 X에서 자랑하던 앱 <b id="count-sub">__COUNT__개</b>가 한 차트에서 겨룬다.<br><b>하트 하나로 순위가 뒤집힌다.</b> 60초마다 전원이 같은 순위를 본다.</p>
+<p class="sub"><span class="hook">Claude·Codex·Cursor가 만든 앱, 누가 1위?</span><br>Threads와 X에서 자랑하던 앱 <b id="count-sub">__COUNT__개</b>가 한 차트에서 겨룬다.<br><b>차트에서 받은 하트로만 순위를 매긴다.</b> 하트 하나면 바로 역전. 위 캐릭터를 누르면 그 도구로 만든 앱만 보여요.</p>
 <div class="mascots" id="mascots"></div>
 </header>
 <div class="live">
@@ -110,11 +149,6 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <button id="refresh">지금 갱신</button>
 </div>
 <button class="regbtn" id="regtoggle">🚀 내 앱도 차트에 올리기<small>등록 즉시 NEW로 등장 · 100위 밖이어도 OK, 하트 받으면 위로!</small></button>
-<div class="sharebar">
-<button id="share-copy">🔗 링크 복사</button>
-<button id="share-threads">Threads에 공유</button>
-<button id="share-x">X에 공유</button>
-</div>
 <section class="regform" id="regform">
 <h2>내 앱, 차트에 데뷔시키기</h2>
 <p class="regintro">Threads/X에 올린 앱 게시물 링크만 있으면 끝. 등록 즉시 <b>NEW 배지</b> 달고 차트에 뜨고, 하트를 받을수록 순위가 오른다. 자랑은 했으니, 이제 겨뤄보자.</p>
@@ -127,9 +161,20 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <button class="submit" id="regsubmit">NEW로 차트에 올리기</button>
 <div class="regmsg" id="regmsg"></div>
 </section>
+<div class="tabs" role="tablist">
+<button id="tab-heart" class="on" role="tab">❤️ 하트 순위</button>
+<button id="tab-orig" role="tab">🔥 원글 인기</button>
+</div>
+<p class="tabnote" id="tabnote"></p>
+<div class="filterbar" id="filterbar"><span id="filtertext"></span><button id="filterclear">전체 보기</button></div>
 <main id="chart"></main>
+<div class="sharebar" style="margin-top:18px">
+<button id="share-copy">🔗 링크 복사</button>
+<button id="share-threads">Threads에 공유</button>
+<button id="share-x">X에 공유</button>
+</div>
 <footer>
-게시물 좋아요는 원문에서 주기적으로 다시 가져와 반영합니다(최대 1시간 캐시). 하트 수는 방문자 전원이 공유하고, 좋아요는 기기당 앱별 1회만 눌립니다.<br>
+'하트 순위'는 이 차트에서 받은 하트만 셉니다(동점이면 원글 좋아요가 많은 순). '원글 인기'는 Threads/X 원문 좋아요(최대 1시간 캐시)에 차트 하트를 더한 순위입니다. 하트는 방문자 전원이 공유하고, 기기당 앱별 1회만 눌립니다.<br>
 친구 앱이 보이면 하트 눌러주고, 내 앱이 없으면 지금 등록해서 NEW로 데뷔시켜보세요. 앱 이름 영역을 누르면 Threads/X 원문으로 이동합니다.
 </footer>
 </div>
@@ -137,8 +182,21 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <script>
 let APPS = __APPS__;
 const MASCOTS = [["Claude","#e8916d"],["Codex","#7ab8ff"],["Gemini","#8f7bff"],["Lovable","#ff7ab8"],["Cursor","#e8e8e8"],["Manus","#2ee0c8"],["Dots","#ffd23e"],["Duet","#b8e62e"],["Mini","#ff9f43"],["Genspark","#4dd2ff"]];
-document.getElementById("mascots").innerHTML = MASCOTS.map(([n,c],i)=>
- `<div class="mascot"><div class="face" style="background:${c};animation-delay:${i*0.18}s"><div class="mouth"></div></div><span>${n}</span></div>`).join("");
+let mode = "heart";
+let filter = null;
+function agentMatch(a, n){ return String(a.agent||"").toLowerCase().includes(n.toLowerCase()); }
+function renderMascots(){
+  document.getElementById("mascots").innerHTML = MASCOTS.map(([n,c],i)=>{
+    const k = APPS.filter(a=>agentMatch(a,n)).length;
+    const cls = filter===n ? "on" : (filter && filter!==n) || !k ? "off" : "";
+    return `<button class="mascot ${cls}" data-agent="${n}" aria-pressed="${filter===n}"><div class="face" style="background:${c};animation-delay:${i*0.18}s"><div class="mouth"></div></div><span>${n}</span><em>${k}개</em></button>`;
+  }).join("");
+  document.querySelectorAll(".mascot").forEach(b=>b.onclick=()=>{
+    const n = b.dataset.agent;
+    filter = filter===n ? null : n;
+    render(null);
+  });
+}
 
 let counts = {};
 let postLikes = {};
@@ -146,7 +204,14 @@ let liked = new Set(JSON.parse(localStorage.getItem("liked")||"[]"));
 let prevOrder = null;
 let countdown = 60;
 
-function total(a){ return Math.max(a.base, postLikes[a.id]||0) + (counts[a.id]||0); }
+function hearts(a){ return counts[a.id]||0; }
+function origLikes(a){ return Math.max(a.base||0, postLikes[a.id]||0); }
+function total(a){ return origLikes(a) + hearts(a); }
+function score(a){ return mode==="heart" ? hearts(a) : total(a); }
+function fmt(n){ return n>=10000 ? (n/10000).toFixed(n>=100000?0:1).replace(/\.0$/,"")+"만" : n>=1000 ? (n/1000).toFixed(1).replace(/\.0$/,"")+"천" : String(n); }
+const firstRank = {heart:{}, orig:{}};
+let ready = false, likesLoaded = false, postLoaded = false;
+function markReady(){ if(!ready && likesLoaded && postLoaded){ ready = true; render(null); } }
 function esc(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 const SITE = "https://ai-agent-app-chart.vercel.app";
@@ -167,7 +232,7 @@ async function copyText(text, doneMsg){
 }
 function chartShareText(){
   const top = lastSorted[0];
-  const crown = top ? ` 지금 1위는 「${top.name}」!` : "";
+  const crown = top ? ` 지금 하트 1위는 「${top.name}」!` : "";
   return `AI 에이전트가 만든 앱 ${APPS.length}개 순위전 🔥 Claude·Codex·Cursor 앱 중 누가 1위?${crown} 하트 하나로 순위가 뒤집힌다 👉 ${SITE}`;
 }
 function entryShareText(a){
@@ -181,30 +246,43 @@ function entryShareText(a){
 function render(flashIds){
   document.getElementById("count").textContent = APPS.length + "개";
   document.getElementById("count-sub").textContent = APPS.length + "개";
-  const sorted = [...APPS].sort((x,y)=> total(y)-total(x) || x.prev-y.prev || (x.createdAt||0)-(y.createdAt||0));
+  renderMascots();
+  document.getElementById("tab-heart").classList.toggle("on", mode==="heart");
+  document.getElementById("tab-orig").classList.toggle("on", mode==="orig");
+  document.getElementById("tabnote").innerHTML = mode==="heart"
+    ? "이 차트에서 받은 <b>하트만</b> 셉니다. 하트 하나로 순위가 바로 바뀌어요."
+    : "Threads/X 원문 좋아요 + 차트 하트. 이미 유명한 글이 위에 있어요.";
+  const sorted = [...APPS].sort((x,y)=> score(y)-score(x) || origLikes(y)-origLikes(x) || x.prev-y.prev || (x.createdAt||0)-(y.createdAt||0));
   lastSorted = sorted;
-  const order = sorted.map(a=>a.id).join(",");
-  document.getElementById("chart").innerHTML = sorted.map((a,i)=>{
-    const rank = i+1, diff = a.prev - rank;
+  const fr = firstRank[mode];
+  if(ready) sorted.forEach((a,i)=>{ if(!(a.id in fr)) fr[a.id] = i+1; });
+  const fb = document.getElementById("filterbar");
+  fb.classList.toggle("show", !!filter);
+  if(filter) document.getElementById("filtertext").textContent = `${filter}로 만든 앱만 보는 중`;
+  const topScore = score(sorted[0]);
+  const shown = sorted.map((a,i)=>[a,i+1]).filter(([a])=>!filter || agentMatch(a,filter));
+  document.getElementById("chart").innerHTML = shown.length ? shown.map(([a,rank])=>{
+    const diff = ready && (a.id in fr) ? fr[a.id] - rank : 0;
     const move = a.isNew ? `<div class="move new">NEW</div>` : diff>0 ? `<div class="move up">▲${diff}</div>` : diff<0 ? `<div class="move down">▼${-diff}</div>` : `<div class="move same">—</div>`;
     const cover = a.cover
       ? `<img class="cover" src="${esc(a.cover)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'cover cover-init\\' style=\\'background:${a.sns==="x"?"#333":"#444"}\\'>${esc(a.name[0]||"?")}</div>'">`
       : `<div class="cover cover-init" style="background:${a.sns==="x"?"#333":"#444"}">${esc(a.name[0]||"?")}</div>`;
-    const topTotal = total(sorted[0]);
+    const need = topScore - score(a) + 1;
     const gap = rank === 1
       ? `<div class="gap">👑 현재 1위 · 뒤집히기 전에 하트 지켜줘</div>`
-      : total(a) >= topTotal
+      : score(a) >= topScore
         ? `<div class="gap">1위와 동점! 하트 하나로 역전 가능</div>`
-        : `<div class="gap">1위까지 하트 ${topTotal - total(a)}개</div>`;
+        : `<div class="gap">하트 ${need}개면 1위</div>`;
+    const sub = mode==="heart" && origLikes(a) ? `<div class="orig-likes">원글 좋아요 ${fmt(origLikes(a))}</div>` : "";
     return `<div class="row ${flashIds&&flashIds.has(a.id)?"flash":""}">
       <div class="rank">${rank}</div>${move}${cover}
       <a class="info" href="${esc(a.url)}"><div class="name">${esc(a.name)}</div>
-      <div class="meta"><span class="badge b-${a.sns}">${a.sns==="x"?"X":"Threads"}</span> @${esc(a.handle)} · ${esc(a.agent)} · <span class="orig">원문 ↗</span></div>${gap}</a>
-      <button class="rowshare" data-id="${a.id}" aria-label="이 앱 공유">공유</button>
-      <button class="like ${liked.has(a.id)?"liked":""}" data-id="${a.id}" aria-label="좋아요">
-        <div class="heart">♥</div><div class="cnt">${total(a)}</div>
+      <div class="meta"><span class="badge b-${a.sns}">${a.sns==="x"?"X":"Threads"}</span> @${esc(a.handle)} · ${esc(a.agent||"미확인")} · <span class="orig">원문 ↗</span></div>${gap}${sub}</a>
+      <button class="rowshare" data-id="${a.id}" aria-label="이 앱 공유">↗</button>
+      <button class="like ${liked.has(a.id)?"liked":""}" data-id="${a.id}" aria-label="하트">
+        <div class="heart">♥</div><div class="cnt">${fmt(score(a))}</div>
       </button></div>`;
-  }).join("");
+  }).join("") : `<p class="tabnote" style="padding:20px 2px">${esc(filter)}로 만든 앱이 아직 없어요. 첫 번째로 등록해 보세요!</p>`;
   document.querySelectorAll(".like").forEach(b=>b.onclick=()=>like(/^\d+$/.test(b.dataset.id)?Number(b.dataset.id):b.dataset.id));
   document.querySelectorAll(".rowshare").forEach(b=>b.onclick=async ()=>{
     const a = APPS.find(x=>String(x.id)===b.dataset.id);
@@ -213,8 +291,11 @@ function render(flashIds){
     if(navigator.share){ try{ await navigator.share({title:"AI AGENT APP CHART", text, url:SITE}); return; }catch(e){ if(e.name==="AbortError") return; } }
     copyText(text, "공유 문구 복사 완료! 붙여넣어 자랑해줘");
   });
-  prevOrder = order;
 }
+
+document.getElementById("tab-heart").onclick = ()=>{ mode="heart"; render(null); };
+document.getElementById("tab-orig").onclick = ()=>{ mode="orig"; render(null); };
+document.getElementById("filterclear").onclick = ()=>{ filter=null; render(null); };
 
 async function load(){
   try{
@@ -226,6 +307,7 @@ async function load(){
       APPS = base.concat(j.registered);
     }
     render(null);
+    likesLoaded = true; markReady();
     const t = new Date(j.updatedAt);
     document.getElementById("status").textContent =
       `마지막 갱신 ${t.toLocaleTimeString("ko-KR")} · 다음 갱신까지 ${countdown}초`;
@@ -297,6 +379,7 @@ async function loadPostLikes(){
       render(null);
     }
   }catch(e){}
+  postLoaded = true; markReady();
 }
 render(null);
 load();
