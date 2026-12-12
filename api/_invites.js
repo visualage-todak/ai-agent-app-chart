@@ -8,7 +8,7 @@ const ABACUS = "https://abacus.jasoncameron.dev";
 const SERVICES = {
   muse:     { name: "뮤즈",      hosts: ["muse.ai", "www.muse.ai"] },
   pickle:   { name: "피클",      hosts: ["pickle.com", "www.pickle.com"] },
-  keyring:  { name: "키링",      hosts: ["agentic.shopport.ai"] },
+  keyring:  { name: "키링",      hosts: ["keyringapp.ai", "www.keyringapp.ai", "agentic.shopport.ai"] },
   manus:    { name: "Manus",    hosts: ["manus.im", "www.manus.im"] },
   genspark: { name: "Genspark", hosts: ["genspark.ai", "www.genspark.ai"] },
   other:    { name: "기타",      hosts: [] },
@@ -23,6 +23,10 @@ const SEEDS = [
     expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
   { id: "iseedpickle01", service: "pickle", serviceName: "", code: "", link: "https://pickle.com/i/KNS2C2CXSS62", uses: 5,
     note: "나만의 AI 에이전트. 가입하면 서로의 피클끼리 이야기할 수 있어요", sns: "threads", handle: "to.me.bang",
+    expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
+  { id: "iseedkeyring1", service: "keyring", serviceName: "", code: "35Z8936T",
+    link: "https://keyringapp.ai/invite?i=35Z8936T&share_id=915c50e6-3ecf-4300-b80f-b5926909ef68&share_channel=copy", uses: 10,
+    note: "", sns: "threads", handle: "to.me.bang",
     expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
 ];
 
