@@ -1,0 +1,93 @@
+# AI Agent App Chart
+
+Claude·Codex·Cursor가 만든 앱, 누가 1위? 🔥
+
+Threads와 X에서 자랑하던 AI 에이전트 제작 앱들을 한 차트에 모아 순위전을 여는
+빌보드 스타일 랭킹 페이지입니다. 하트 하나로 순위가 뒤집히고, 60초마다 전원이
+같은 순위를 봅니다. 누구나 자기 앱을 등록해 NEW로 데뷔시킬 수 있습니다.
+
+- 라이브: https://ai-agent-app-chart.vercel.app
+- 수집 항목 110개 + 공개 등록 항목 전부 표시 (100위에서 자르지 않음)
+
+## 구성
+
+| 파일 | 설명 |
+|---|---|
+| `index.html` | 차트 페이지 (빌드 산출물, `build.py`가 생성) |
+| `build.py` | `data.json` + `covers_ok.json`으로 `index.html` 생성 |
+| `data.json` | 수집 항목 스냅샷 (앱명·아이디·에이전트·원문 URL·기본 좋아요) |
+| `covers/` | 원문 게시물 og:image 썸네일 (없는 항목은 이니셜 커버) |
+| `api/likes.js` | 공유 좋아요 카운터 + 등록 항목 목록 반환 (CDN 캐시 30초) |
+| `api/like.js` | POST {id} 좋아요 증가 |
+| `api/register.js` | 공개 등록 POST / 관리자 삭제 DELETE |
+| `api/postlikes.js` | 원문 게시물 좋아요 재수집 (Threads embed / X syndication, 1시간 캐시) |
+| `api/_shared.js` | 수집 항목 id·원문 URL 목록, Blob 저장소 헬퍼 |
+| `deploy.py` | 메인테이너용 배포 스크립트 |
+
+표시 좋아요 = max(수집 시점 좋아요, 원문에서 다시 가져온 좋아요) + 공유 카운터.
+공유 좋아요는 무료 [Abacus](https://abacus.jasoncameron.dev) 카운터, 등록 항목은
+Vercel Blob(`entries/<id>.json` 파일 하나씩)에 저장합니다. 중복 좋아요 방지는
+기기(localStorage) 기준입니다.
+
+## 환경변수
+
+비밀값은 코드에 없습니다. 아래 값을 로컬 `.env.local`이나 Vercel 프로젝트
+Settings > Environment Variables에 설정하세요 (`.env.example` 참고).
+
+| 변수 | 용도 |
+|---|---|
+| `ABACUS_NAMESPACE` | 공유 좋아요 카운터 네임스페이스 (운영 값은 비공개 유지) |
+| `ADMIN_KEY` | 등록 항목 관리자 삭제 키 (`x-admin-key` 헤더) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob 스토어 연결 시 자동 주입 |
+| `VERCEL_TEAM_ID` | `deploy.py` 사용 시에만 필요 |
+
+> ⚠️ `ABACUS_NAMESPACE`가 설정되지 않은 상태로 재배포하면 공유 좋아요가
+> 0으로 보이거나 좋아요가 실패합니다. 재배포 전에 Vercel 환경변수부터
+> 설정하세요.
+
+## 로컬 실행
+
+```bash
+python3 build.py          # index.html 재생성
+npx vercel dev            # serverless 함수 포함 로컬 실행 (.env.local 필요)
+```
+
+정적 화면만 보려면 `index.html`을 브라우저로 열어도 되지만, 좋아요·등록
+API는 동작하지 않습니다.
+
+## 배포
+
+Vercel 프로젝트 `ai-agent-app-chart`에 배포합니다. GitHub 레포를 Vercel에
+연결하면 push 시 자동 배포되고, 메인테이너는 `python3 build.py && python3 deploy.py`로도
+배포할 수 있습니다.
+
+수집 항목을 갱신할 때는 `data.json`과 `api/_shared.js`의 `IDS`·`BASE_URLS`·`POSTS`를
+함께 맞추고, 새 항목 커버는 원문 og:image로 채웁니다(없으면 이니셜 커버).
+
+## 기여 방법
+
+1. 이 레포를 fork하고 브랜치를 만듭니다.
+2. 화면 문구·디자인은 `build.py` 템플릿을 고친 뒤 `python3 build.py`로
+   `index.html`을 재생성해 함께 커밋합니다.
+3. 새 앱 제보는 사이트의 "🚀 내 앱도 차트에 올리기" 등록 폼을 이용하거나,
+   실제 Threads/X 원문 URL과 함께 이슈로 남겨주세요. 검증된 게시물만
+   수집 목록에 넣습니다.
+4. 비밀값(토큰·키·네임스페이스)은 절대 커밋하지 마세요. `.env*`는
+   `.gitignore`에 들어 있습니다.
+
+## 관리자 삭제
+
+등록 항목 id는 `/api/likes` 응답의 `registered` 배열에서 확인합니다.
+
+```bash
+curl -X DELETE "https://ai-agent-app-chart.vercel.app/api/register?id=<id>" \
+  -H "x-admin-key: $ADMIN_KEY"
+```
+
+## 한계
+
+- 공개 등록이라 스팸이 올라올 수 있습니다. 도메인 검증(threads.com/x.com),
+  중복 원문 차단, IP당 시간당 5개 rate limit으로 완화하고 있습니다.
+- Abacus/Blob 무료 한도를 넘거나 서비스가 중단되면 공유 좋아요·등록 조회가
+  막힐 수 있습니다.
+- 원문 좋아요 재수집은 최대 1시간 캐시라 즉시 반영되지 않습니다.
