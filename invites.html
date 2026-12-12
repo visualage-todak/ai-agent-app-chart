@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 에이전트 초대권 나눔 — AI AGENT APP CHART</title>
+<meta name="description" content="뮤즈·피클·키링·Manus·Genspark 같은 AI 에이전트 초대코드를 무료로 나누는 곳. 남은 횟수가 실시간으로 줄고, 안 되는 코드는 신고로 내려갑니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI 에이전트 초대권 나눔">
+<meta property="og:description" content="흩어진 AI 에이전트 초대코드를 한곳에. 무료 나눔만, 남은 횟수 실시간 표시.">
+<meta property="og:url" content="https://ai-agent-app-chart.vercel.app/invites.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 차트와 같은 검정·빨강·노랑, 초대권은 절취선이 있는 티켓 모양 */
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:#0a0a0a;color:#f5f5f5;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 60px}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{padding:30px 0 18px;border-bottom:4px solid #fff;position:relative}
+.back{display:inline-flex;align-items:center;gap:6px;color:#bbb;font-size:13px;text-decoration:none;min-height:36px}
+.kicker{color:#ff3b57;font-family:Oswald,sans-serif;letter-spacing:.3em;font-size:12px;font-weight:700;margin-top:6px}
+h1{font-family:Oswald,sans-serif;font-size:clamp(44px,12vw,84px);line-height:.95;font-weight:700;text-transform:uppercase;margin:10px 0;text-shadow:4px 4px 0 #ff3b57}
+h1 .dot{color:#ff3b57}
+.sub{color:#bbb;font-size:15px;line-height:1.55}
+.sub b{color:#fff}
+.rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.rules span{font-size:12px;font-weight:700;border:1px solid #444;border-radius:14px;padding:4px 10px;color:#ddd}
+.rules span.warn{border-color:#ff3b57;color:#ff8a9c}
+</style>
+<header>
+<a class="back" href="./">← 앱 차트로</a>
+<div class="kicker">FREE INVITES · 무료 나눔만</div>
+<h1>Invite<br>Exchange<span class="dot">.</span></h1>
+<p class="sub">흩어진 <b>AI 에이전트 초대코드</b>를 한곳에. 가입에 쓰면 '사용했어요'를 눌러 주세요. 남은 횟수가 줄고, 다 쓰면 자동으로 내려가요.</p>
+<div class="rules"><span>남은 횟수 실시간</span><span>안 되는 코드는 신고 3번이면 숨김</span><span class="warn">판매·거래 금지</span></div>
+</header>
+
+<style>
+.bar{display:flex;align-items:center;gap:10px;padding:14px 0 8px;font-size:13px;color:#bbb;flex-wrap:wrap}
+.bar b{color:#fff}
+.bar .post{margin-left:auto;background:#ff3b57;color:#fff;border:0;font-weight:800;padding:10px 16px;border-radius:22px;cursor:pointer;min-height:44px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;background:#161616;border:1px solid #333;color:#ddd;border-radius:18px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
+.chips button.on{background:#fff;color:#111;border-color:#fff}
+.chips em{font-style:normal;color:#888;margin-left:4px;font-weight:600}
+.chips button.on em{color:#666}
+</style>
+<div class="bar">
+<span id="status">불러오는 중…</span>
+<button class="post" id="posttoggle" aria-expanded="false">🎟 내 초대권 올리기</button>
+</div>
+
+<style>
+.form{display:none;background:#141414;border:1px solid #333;border-radius:16px;padding:18px;margin:4px 0 16px}
+.form.show{display:block}
+.form h2{font-family:Oswald,sans-serif;font-size:24px;margin-bottom:4px}
+.form p{color:#999;font-size:13px;line-height:1.5;margin-bottom:6px}
+.form label{display:block;font-size:13px;color:#bbb;margin:12px 0 5px;font-weight:700}
+.form input,.form select{width:100%;background:#0a0a0a;border:1.5px solid #333;border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px}
+.form .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.form .hint{color:#888;font-size:12px;margin-top:4px}
+.form .submit{margin-top:16px;width:100%;background:#ffd23e;color:#111;border:0;border-radius:12px;font-weight:900;font-size:17px;min-height:50px;cursor:pointer}
+.form .submit:disabled{opacity:.5}
+.msg{font-size:13px;margin-top:10px;min-height:1em}
+.msg.err{color:#ff8a9c}.msg.ok{color:#2ee06f}
+</style>
+<section class="form" id="form" aria-labelledby="formH">
+<h2 id="formH">초대권 나누기</h2>
+<p>공식 초대 링크나 코드만 올릴 수 있어요. 연락처·계좌 같은 개인정보는 적지 마세요.</p>
+<form id="f">
+<label for="f-service">서비스 *</label>
+<select id="f-service"></select>
+<div id="other-wrap" hidden><label for="f-sname">서비스 이름 *</label><input id="f-sname" maxlength="24" placeholder="예: Duet"></div>
+<label for="f-code">초대코드</label>
+<input id="f-code" maxlength="40" placeholder="예: K3911W" autocapitalize="characters" autocomplete="off">
+<div id="link-wrap"><label for="f-link">초대 링크</label>
+<input id="f-link" maxlength="300" placeholder="https://" inputmode="url" autocomplete="off">
+<div class="hint" id="link-hint"></div></div>
+<div class="two">
+<div><label for="f-uses">남은 횟수 *</label><input id="f-uses" type="number" min="1" max="500" value="5" inputmode="numeric"></div>
+<div><label for="f-exp">만료일 (선택)</label><input id="f-exp" type="date"></div>
+</div>
+<label for="f-note">한 줄 안내 (선택)</label>
+<input id="f-note" maxlength="80" placeholder="예: 가입 후 48시간 안에 설정에서 입력하면 토큰 지급">
+<div class="two">
+<div><label for="f-sns">내 SNS (선택)</label><select id="f-sns"><option value="">안 밝힘</option><option value="threads">Threads</option><option value="x">X</option></select></div>
+<div><label for="f-handle">아이디</label><input id="f-handle" maxlength="30" placeholder="@ 없이" autocomplete="off"></div>
+</div>
+<button class="submit" id="submit">올리기</button>
+<div class="msg" id="fmsg" role="status"></div>
+</form>
+</section>
+
+<div class="chips" id="chips" role="tablist" aria-label="서비스별 보기"></div>
+
+<style>
+.list{display:grid;gap:14px}
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) 112px;background:#f5efe3;color:#111;border-radius:14px;position:relative;overflow:hidden}
+.ticket::before,.ticket::after{content:"";position:absolute;right:104px;width:16px;height:16px;border-radius:50%;background:#0a0a0a}
+.ticket::before{top:-8px}.ticket::after{bottom:-8px}
+.t-main{padding:14px 16px 12px}
+.t-svc{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.04em}
+.t-svc i{width:12px;height:12px;border-radius:50%;display:block;flex:none}
+.t-code{font-family:Oswald,sans-serif;font-size:30px;font-weight:700;letter-spacing:.04em;margin:6px 0 2px;overflow-wrap:anywhere;line-height:1.1}
+.t-link{display:inline-block;font-size:14px;font-weight:800;color:#c8203d;text-decoration:none;margin:6px 0 2px;overflow-wrap:anywhere}
+.t-note{font-size:13px;color:#444;line-height:1.45;margin-top:4px}
+.t-meta{font-size:12px;color:#777;margin-top:8px}
+.t-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.t-actions button{border:1.5px solid #111;background:transparent;border-radius:18px;padding:6px 12px;font-size:13px;font-weight:800;cursor:pointer;min-height:38px}
+.t-actions .use{background:#111;color:#fff}
+.t-actions .use[disabled],.t-actions .dead[disabled]{opacity:.45;cursor:default}
+.t-actions .dead{border-color:#bbb;color:#777}
+.t-stub{border-left:2px dashed #c9bfae;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;text-align:center}
+.t-left{font-family:Oswald,sans-serif;font-size:42px;font-weight:700;line-height:1}
+.t-left small{display:block;font-family:inherit;font-size:11px;font-weight:700;color:#777;margin-top:4px;letter-spacing:.05em}
+.t-bar{width:70px;height:6px;border-radius:3px;background:#ddd2bf;margin-top:8px;overflow:hidden}
+.t-bar span{display:block;height:100%;background:#ff3b57}
+.t-new{position:absolute;top:10px;right:122px;background:#ff3b57;color:#fff;font-size:10px;font-weight:900;padding:2px 6px;border-radius:4px}
+.empty{border:1px dashed #444;border-radius:14px;padding:28px 18px;text-align:center;color:#999;font-size:14px;line-height:1.6}
+.empty b{color:#fff}
+@media(max-width:480px){.ticket{grid-template-columns:minmax(0,1fr) 92px}.ticket::before,.ticket::after{right:84px}.t-new{right:102px}.t-code{font-size:26px}.t-left{font-size:36px}}
+.foot{color:#777;font-size:12px;line-height:1.6;margin-top:28px;border-top:1px solid #262626;padding-top:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;font-weight:800;font-size:14px;padding:10px 16px;border-radius:22px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<main class="list" id="list" aria-live="polite"></main>
+<p class="foot">이 페이지는 각 서비스와 관계없는 이용자 나눔 게시판이에요. 공식 도메인 링크만 받지만, 가입 전에 주소를 한 번 더 확인하세요. 판매·거래 글과 개인정보가 담긴 글은 삭제됩니다.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
+const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"agentic.shopport.ai 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만"};
+let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:false}};
+let invites = [], closed = 0, filter = "all";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k){ try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); } },
+  add(k, v){ try { const s = this.get(k); s.add(v); localStorage.setItem(k, JSON.stringify([...s])); } catch {} }
+};
+function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove("show"), 1800); }
+function svcName(i){ return i.service === "other" ? (i.serviceName || "기타") : (services[i.service]?.name || i.service); }
+function safeLink(u){ return /^https:\/\//.test(u || "") ? u : ""; }
+
+function renderChips(){
+  const counts = {}; invites.forEach(i => counts[i.service] = (counts[i.service]||0) + 1);
+  const keys = ["all", ...Object.keys(services)];
+  $("chips").innerHTML = keys.map(k => {
+    const n = k === "all" ? invites.length : (counts[k]||0);
+    const label = k === "all" ? "전체" : services[k].name;
+    return `<button role="tab" aria-selected="${filter===k}" class="${filter===k?"on":""}" data-k="${k}">${esc(label)}<em>${n}</em></button>`;
+  }).join("");
+}
+
+function render(){
+  renderChips();
+  const used = store.get("inv-used"), dead = store.get("inv-dead");
+  const shown = invites.filter(i => filter === "all" || i.service === filter);
+  $("status").innerHTML = `나눔 중 <b>${invites.length}장</b>` + (closed ? ` · 다 쓰거나 만료된 ${closed}장은 내려감` : "");
+  if (!shown.length){
+    $("list").innerHTML = `<div class="empty">${filter==="all" ? "아직 올라온 초대권이 없어요." : esc(services[filter]?.name||"") + " 초대권이 아직 없어요."}<br><b>첫 번째로 나눠 보세요!</b></div>`;
+    return;
+  }
+  const day = 86400000;
+  $("list").innerHTML = shown.map(i => {
+    const link = safeLink(i.link);
+    const pct = Math.max(4, Math.round(i.left / i.uses * 100));
+    const exp = i.expiresAt ? new Date(i.expiresAt).toLocaleDateString("ko-KR",{month:"numeric",day:"numeric"}) + "까지" : "";
+    const by = i.handle ? `${i.sns==="x"?"X":"Threads"} @${esc(i.handle)}` : "익명";
+    const isNew = Date.now() - i.createdAt < day;
+    return `<article class="ticket">
+      ${isNew ? '<span class="t-new">NEW</span>' : ""}
+      <div class="t-main">
+        <div class="t-svc"><i style="background:${COLORS[i.service]||"#bbb"}"></i>${esc(svcName(i))}</div>
+        ${i.code ? `<div class="t-code">${esc(i.code)}</div>` : ""}
+        ${link ? `<a class="t-link" href="${esc(link)}" target="_blank" rel="noopener nofollow">초대 링크 열기 ↗</a>` : ""}
+        ${i.note ? `<p class="t-note">${esc(i.note)}</p>` : ""}
+        <div class="t-meta">${by}${exp ? " · " + exp : ""}</div>
+        <div class="t-actions">
+          ${i.code ? `<button class="copy" data-code="${esc(i.code)}">코드 복사</button>` : ""}
+          <button class="use" data-id="${esc(i.id)}" ${used.has(i.id)?"disabled":""}>${used.has(i.id)?"사용 완료":"사용했어요"}</button>
+          <button class="dead" data-id="${esc(i.id)}" ${dead.has(i.id)?"disabled":""}>${dead.has(i.id)?"신고함":"안 돼요"}</button>
+        </div>
+      </div>
+      <div class="t-stub"><div class="t-left">${i.left}<small>/ ${i.uses} 남음</small></div><div class="t-bar"><span style="width:${pct}%"></span></div></div>
+    </article>`;
+  }).join("");
+}
+
+async function load(){
+  try{
+    const r = await fetch("/api/invites", {cache:"no-store"});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || "불러오기 실패");
+    invites = j.invites || []; closed = j.closed || 0;
+    if (j.services) services = j.services;
+    fillServices(); render();
+  }catch(e){
+    $("status").textContent = "목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.";
+    render();
+  }
+}
+
+async function act(id, action, btn){
+  btn.disabled = true;
+  try{
+    const r = await fetch("/api/invite-action", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({id, action})});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || "실패");
+    store.add(action === "used" ? "inv-used" : "inv-dead", id);
+    const inv = invites.find(x => x.id === id);
+    if (inv && action === "used") inv.left = Math.max(0, inv.left - 1);
+    toast(action === "used" ? "고마워요! 남은 횟수를 줄였어요" : "신고했어요. 3번 쌓이면 숨겨져요");
+    render();
+  }catch(e){ btn.disabled = false; toast(e.message); }
+}
+
+$("list").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if (b.classList.contains("copy")){
+    try { await navigator.clipboard.writeText(b.dataset.code); toast("코드를 복사했어요. 가입에 쓰면 '사용했어요'를 눌러 주세요"); }
+    catch { toast("복사가 막혔어요. 코드를 길게 눌러 복사해 주세요"); }
+  } else if (b.classList.contains("use")) act(b.dataset.id, "used", b);
+  else if (b.classList.contains("dead")) act(b.dataset.id, "dead", b);
+});
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; filter = b.dataset.k; render(); });
+
+function fillServices(){
+  const sel = $("f-service"), cur = sel.value;
+  sel.innerHTML = Object.entries(services).map(([k,v]) => `<option value="${k}">${esc(v.name)}</option>`).join("");
+  if (cur) sel.value = cur;
+  syncForm();
+}
+function syncForm(){
+  const k = $("f-service").value;
+  $("other-wrap").hidden = k !== "other";
+  $("link-wrap").hidden = !services[k]?.link;
+  $("link-hint").textContent = HINTS[k] || "";
+}
+$("f-service").addEventListener("change", syncForm);
+$("posttoggle").addEventListener("click", () => {
+  const f = $("form"); const on = !f.classList.contains("show");
+  f.classList.toggle("show", on); $("posttoggle").setAttribute("aria-expanded", String(on));
+  if (on) $("f-code").focus();
+});
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("fmsg"), btn = $("submit");
+  const k = $("f-service").value;
+  const body = {
+    service: k, serviceName: $("f-sname").value, code: $("f-code").value.trim(),
+    link: services[k]?.link ? $("f-link").value.trim() : "", uses: $("f-uses").value,
+    expires: $("f-exp").value, note: $("f-note").value, sns: $("f-sns").value, handle: $("f-handle").value
+  };
+  if (!body.code && !body.link){ msg.className = "msg err"; msg.textContent = "초대코드나 초대 링크 중 하나는 넣어 주세요"; return; }
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "올리는 중…";
+  try{
+    const r = await fetch("/api/invites", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || "올리지 못했어요");
+    invites.unshift(j.invite); filter = "all"; render();
+    msg.className = "msg ok"; msg.textContent = "올렸어요! 나눠 줘서 고마워요 🎟";
+    ["f-code","f-link","f-note","f-exp","f-sname"].forEach(id => $(id).value = "");
+  }catch(err){ msg.className = "msg err"; msg.textContent = err.message; }
+  btn.disabled = false;
+});
+
+fillServices(); render(); load();
+setInterval(load, 60000);
+}
+</script>
+</body>
+</html>

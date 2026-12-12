@@ -5,8 +5,9 @@ import os
 TEAM = os.environ.get("VERCEL_TEAM_ID", "")
 PROJECT = "ai-agent-app-chart"
 
-files = ["index.html", "api/_shared.js", "api/likes.js", "api/like.js",
-         "api/register.js", "api/postlikes.js"]
+files = ["index.html", "invites.html", "api/_shared.js", "api/_invites.js",
+         "api/likes.js", "api/like.js", "api/register.js", "api/postlikes.js",
+         "api/invites.js", "api/invite-action.js"]
 covers_ok = json.loads((root / "covers_ok.json").read_text())
 files += [f"covers/{i}.jpg" for i in covers_ok]
 payload = {
