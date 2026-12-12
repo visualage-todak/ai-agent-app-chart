@@ -9,6 +9,7 @@ const SERVICES = {
   muse:     { name: "뮤즈",      hosts: ["muse.ai", "www.muse.ai"] },
   pickle:   { name: "피클",      hosts: ["pickle.com", "www.pickle.com"] },
   keyring:  { name: "키링",      hosts: ["keyringapp.ai", "www.keyringapp.ai", "agentic.shopport.ai"] },
+  cue:      { name: "Cue",      hosts: ["cue.im", "www.cue.im"] },
   manus:    { name: "Manus",    hosts: ["manus.im", "www.manus.im"] },
   genspark: { name: "Genspark", hosts: ["genspark.ai", "www.genspark.ai"] },
   other:    { name: "기타",      hosts: [] },
@@ -27,6 +28,9 @@ const SEEDS = [
   { id: "iseedkeyring1", service: "keyring", serviceName: "", code: "35Z8936T",
     link: "https://keyringapp.ai/invite?i=35Z8936T&share_id=915c50e6-3ecf-4300-b80f-b5926909ef68&share_channel=copy", uses: 10,
     note: "", sns: "threads", handle: "to.me.bang",
+    expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
+  { id: "iseedcue00001", service: "cue", serviceName: "", code: "GUUY2", link: "https://cue.im/", uses: 10,
+    note: "전화로 식당 예약·환불 요청까지 하는 AI 에이전트. 이 코드로 가입하면 사용 한도 1회 무료 초기화", sns: "threads", handle: "to.me.bang",
     expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
 ];
 

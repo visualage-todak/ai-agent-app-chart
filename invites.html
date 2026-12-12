@@ -140,9 +140,9 @@ h1 .dot{color:#ff3b57}
 
 <script>
 {
-const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
-const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"keyringapp.ai 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만"};
-let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:false}};
+const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", cue:"#ff6fb5", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
+const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"keyringapp.ai 공식 링크만", cue:"cue.im 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만"};
+let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},cue:{name:"Cue",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:false}};
 let invites = [], closed = 0, filter = "all";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
