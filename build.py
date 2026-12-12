@@ -139,7 +139,7 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <div class="hot">LIVE 순위전</div>
 <div class="kicker">THREADS × X · 바이브코딩 앱 순위전</div>
 <h1>AI Agent<br>App Chart<span class="dot">.</span></h1>
-<p class="sub"><span class="hook">Claude·Codex·Cursor가 만든 앱, 누가 1위?</span><br>Threads와 X에서 자랑하던 앱 <b id="count-sub">__COUNT__개</b>가 한 차트에서 겨룬다.<br><b>차트에서 받은 하트로만 순위를 매긴다.</b> 하트 하나면 바로 역전. 위 캐릭터를 누르면 그 도구로 만든 앱만 보여요.</p>
+<p class="sub"><span class="hook">Claude·Codex·Cursor가 만든 앱, 누가 1위?</span><br>Threads와 X에서 자랑하던 앱 <b id="count-sub">__COUNT__개</b>가 한 차트에서 겨룬다.<br><b>원글 인기 순위와, 차트 하트만 세는 하트 순위.</b> 하트 순위는 하트 하나면 바로 역전. 위 캐릭터를 누르면 그 도구로 만든 앱만 보여요.</p>
 <div class="mascots" id="mascots"></div>
 </header>
 <div class="live">
@@ -162,8 +162,8 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <div class="regmsg" id="regmsg"></div>
 </section>
 <div class="tabs" role="tablist">
-<button id="tab-heart" class="on" role="tab">❤️ 하트 순위</button>
-<button id="tab-orig" role="tab">🔥 원글 인기</button>
+<button id="tab-orig" class="on" role="tab">🔥 원글 인기</button>
+<button id="tab-heart" role="tab">❤️ 하트 순위</button>
 </div>
 <p class="tabnote" id="tabnote"></p>
 <div class="filterbar" id="filterbar"><span id="filtertext"></span><button id="filterclear">전체 보기</button></div>
@@ -182,7 +182,7 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <script>
 let APPS = __APPS__;
 const MASCOTS = [["Claude","#e8916d"],["Codex","#7ab8ff"],["Gemini","#8f7bff"],["Lovable","#ff7ab8"],["Cursor","#e8e8e8"],["Manus","#2ee0c8"],["Dots","#ffd23e"],["Duet","#b8e62e"],["Mini","#ff9f43"],["Genspark","#4dd2ff"]];
-let mode = "heart";
+let mode = "orig";
 let filter = null;
 function agentMatch(a, n){ return String(a.agent||"").toLowerCase().includes(n.toLowerCase()); }
 function renderMascots(){
@@ -232,7 +232,7 @@ async function copyText(text, doneMsg){
 }
 function chartShareText(){
   const top = lastSorted[0];
-  const crown = top ? ` 지금 하트 1위는 「${top.name}」!` : "";
+  const crown = top ? ` 지금 1위는 「${top.name}」!` : "";
   return `AI 에이전트가 만든 앱 ${APPS.length}개 순위전 🔥 Claude·Codex·Cursor 앱 중 누가 1위?${crown} 하트 하나로 순위가 뒤집힌다 👉 ${SITE}`;
 }
 function entryShareText(a){
