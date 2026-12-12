@@ -16,10 +16,10 @@ html = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI AGENT APP CHART — Claude·Codex·Cursor가 만든 앱, 누가 1위?</title>
-<meta name="description" content="Threads와 X에서 자랑하던 AI 에이전트 앱 110개가 한 차트에서 겨룹니다. 하트 하나로 순위가 뒤집히고, 60초마다 전원이 같은 순위를 봅니다. 내 앱도 NEW로 바로 올릴 수 있어요.">
+<meta name="description" content="Threads와 X에서 자랑하던 AI 에이전트 앱 119개가 한 차트에서 겨룹니다. 하트 하나로 순위가 뒤집히고, 60초마다 전원이 같은 순위를 봅니다. 내 앱도 NEW로 바로 올릴 수 있어요.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI AGENT APP CHART — AI가 만든 앱, 누가 1위?">
-<meta property="og:description" content="Claude·Codex·Cursor가 만든 앱 110개 순위전. 하트 하나로 순위가 뒤집힌다. 내 앱도 등록 즉시 NEW로 데뷔!">
+<meta property="og:description" content="Claude·Codex·Cursor가 만든 앱 119개 순위전. 하트 하나로 순위가 뒤집힌다. 내 앱도 등록 즉시 NEW로 데뷔!">
 <meta property="og:url" content="https://ai-agent-app-chart.vercel.app">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">

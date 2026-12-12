@@ -7,7 +7,7 @@ Threads와 X에서 자랑하던 AI 에이전트 제작 앱들을 한 차트에 �
 같은 순위를 봅니다. 누구나 자기 앱을 등록해 NEW로 데뷔시킬 수 있습니다.
 
 - 라이브: https://ai-agent-app-chart.vercel.app
-- 수집 항목 110개 + 공개 등록 항목 전부 표시 (100위에서 자르지 않음)
+- 수집 항목 119개 + 공개 등록 항목 전부 표시 (100위에서 자르지 않음)
 
 ## 구성
 
@@ -15,6 +15,7 @@ Threads와 X에서 자랑하던 AI 에이전트 제작 앱들을 한 차트에 �
 |---|---|
 | `index.html` | 차트 페이지 (빌드 산출물, `build.py`가 생성) |
 | `build.py` | `data.json` + `covers_ok.json`으로 `index.html` 생성 |
+| `fetch_covers.py` | 레포에 없는 `covers/*.jpg`를 원문 og:image에서 복원 |
 | `data.json` | 수집 항목 스냅샷 (앱명·아이디·에이전트·원문 URL·기본 좋아요) |
 | `covers/` | 원문 게시물 og:image 썸네일 (없는 항목은 이니셜 커버) |
 | `api/likes.js` | 공유 좋아요 카운터 + 등록 항목 목록 반환 (CDN 캐시 30초) |
@@ -48,9 +49,16 @@ Settings > Environment Variables에 설정하세요 (`.env.example` 참고).
 ## 로컬 실행
 
 ```bash
+python3 fetch_covers.py   # 커버 이미지 복원 (아래 참고, 최초 1회)
 python3 build.py          # index.html 재생성
 npx vercel dev            # serverless 함수 포함 로컬 실행 (.env.local 필요)
 ```
+
+> 커버 이미지 104개(`covers/*.jpg`)는 업로드 방식 제한으로 레포에 들어
+> 있지 않습니다. clone 직후에는 이니셜 커버만 보이므로,
+> `python3 fetch_covers.py`를 한 번 실행해 원문 게시물 og:image에서
+> 커버를 복원한 뒤 `python3 build.py`로 다시 빌드하세요. 이미 있는
+> 파일은 건드리지 않고, 실패한 id는 끝에 목록으로 알려줍니다.
 
 정적 화면만 보려면 `index.html`을 브라우저로 열어도 되지만, 좋아요·등록
 API는 동작하지 않습니다.
