@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { SERVICES, DEAD_LIMIT, listInvites, putInvite, deleteInvite, counter, rateLimited, readBody, clean } = require("./_invites");
+const { SERVICES, DEAD_LIMIT, checkOpenLink, listInvites, putInvite, deleteInvite, counter, rateLimited, readBody, clean } = require("./_invites");
 
 // 판매·거래로 보이는 글은 받지 않는다.
 const SELL = /(판매|팝니다|삽니다|구매|입금|계좌|가격|₩|\d+\s*원|\$\s*\d|\bsell\b|\bbuy\b|\bprice\b|paypal|venmo)/i;
@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
       }));
       live.sort((a, b) => b.createdAt - a.createdAt);
       res.setHeader("Cache-Control", "public, s-maxage=20, stale-while-revalidate=20");
-      return res.status(200).json({ invites: live, closed, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, { name: v.name, link: v.hosts.length > 0 }])) });
+      return res.status(200).json({ invites: live, closed, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, { name: v.name, link: v.hosts.length > 0, open: v.hosts[0] === "*" }])) });
     } catch (e) {
       return res.status(502).json({ error: "목록을 불러오지 못했어요" });
     }
@@ -58,7 +58,12 @@ module.exports = async (req, res) => {
     let u;
     try { u = new URL(link); } catch { return res.status(400).json({ error: "초대 링크 형식이 이상해요" }); }
     if (!hosts.length) return res.status(400).json({ error: `${SERVICES[service].name}은(는) 코드로만 올릴 수 있어요` });
-    if (u.protocol !== "https:" || !hosts.includes(u.hostname)) return res.status(400).json({ error: `${hosts[0]} 공식 초대 링크만 올릴 수 있어요` });
+    if (hosts[0] === "*") {
+      const why = checkOpenLink(u);
+      if (why) return res.status(400).json({ error: why });
+    } else if (u.protocol !== "https:" || !hosts.includes(u.hostname)) {
+      return res.status(400).json({ error: `${hosts[0]} 공식 초대 링크만 올릴 수 있어요` });
+    }
   }
   if (!(uses >= 1 && uses <= 500)) return res.status(400).json({ error: "남은 횟수는 1~500 사이로 적어 주세요" });
   if (b.expires) {

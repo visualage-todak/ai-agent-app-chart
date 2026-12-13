@@ -12,10 +12,26 @@ const SERVICES = {
   cue:      { name: "Cue",      hosts: ["cue.im", "www.cue.im"] },
   manus:    { name: "Manus",    hosts: ["manus.im", "www.manus.im"] },
   genspark: { name: "Genspark", hosts: ["genspark.ai", "www.genspark.ai"] },
-  other:    { name: "기타",      hosts: [] },
+  other:    { name: "기타",      hosts: ["*"] }, // 신생 에이전트: 아무 https 주소나 받되 아래 검사를 통과해야 함
 };
 
 const DEAD_LIMIT = 3;
+
+// '기타' 링크에서 막는 주소: 단축 URL(실제 목적지를 숨김), 메신저·파일 공유, 결제 링크.
+const BLOCKED_HOSTS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "ow.ly", "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at", "me2.do", "han.gl", "vo.la", "url.kr",
+  "open.kakao.com", "t.me", "telegram.me", "wa.me", "discord.gg", "drive.google.com", "docs.google.com", "forms.gle", "dropbox.com",
+  "paypal.me", "toss.me", "qr.kakaopay.com", "linktr.ee"];
+
+// 공식 도메인 목록이 없는 '기타' 링크가 안전한 모양인지 본다. 통과하면 null, 아니면 이유.
+function checkOpenLink(u) {
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:") return "https:// 로 시작하는 주소만 올릴 수 있어요";
+  if (u.username || u.password || u.port) return "이 형식의 주소는 올릴 수 없어요";
+  if (!host.includes(".") || /^[\d.]+$/.test(host) || host.includes(":") || host === "localhost") return "도메인 주소만 올릴 수 있어요";
+  if (host.startsWith("xn--") || host.includes(".xn--")) return "이 형식의 주소는 올릴 수 없어요";
+  if (BLOCKED_HOSTS.some(h => host === h || host.endsWith("." + h))) return "단축 주소·메신저·파일·결제 링크는 올릴 수 없어요. 서비스 공식 주소를 넣어 주세요";
+  return null;
+}
 
 // 사이트를 열자마자 보이는 운영자 초대권. 다 쓰거나 신고가 쌓이면 다른 초대권처럼 내려간다.
 const SEEDS = [
@@ -106,4 +122,4 @@ function readBody(req) {
 
 const clean = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 
-module.exports = { SERVICES, DEAD_LIMIT, listInvites, putInvite, deleteInvite, counter, rateLimited, readBody, clean };
+module.exports = { SERVICES, DEAD_LIMIT, checkOpenLink, listInvites, putInvite, deleteInvite, counter, rateLimited, readBody, clean };
