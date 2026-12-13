@@ -1,0 +1,68 @@
+# main에 병합되면 자동으로 사이트를 빌드·배포한다.
+# 처음 한 번만 저장소 Settings → Secrets and variables → Actions 에 두 값을 넣는다:
+#   VERCEL_TOKEN    : https://vercel.com/account/tokens 에서 만든 토큰
+#   VERCEL_TEAM_ID  : Vercel 팀 ID (기존 deploy.py에 쓰던 값)
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_TEAM_ID" ]; then
+            echo "::error::VERCEL_TOKEN / VERCEL_TEAM_ID 시크릿이 없습니다. 저장소 Settings → Secrets and variables → Actions 에 추가하세요."
+            exit 1
+          fi
+
+      # 썸네일은 레포에 없으므로, 지금 운영 중인 사이트에서 그대로 받아 온다.
+      - name: Restore covers from the live site
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          os.makedirs("covers", exist_ok=True)
+          ok, miss = 0, []
+          for i in json.load(open("covers_ok.json")):
+              path = f"covers/{i}.jpg"
+              if os.path.exists(path):
+                  ok += 1; continue
+              try:
+                  with urllib.request.urlopen(f"https://ai-agent-app-chart.vercel.app/covers/{i}.jpg", timeout=20) as r:
+                      data = r.read()
+                  if data[:3] == b"\xff\xd8\xff" or data[:4] in (b"\x89PNG", b"RIFF", b"GIF8"):
+                      open(path, "wb").write(data); ok += 1
+                  else:
+                      miss.append(i)
+              except Exception:
+                  miss.append(i)
+          print("covers ok", ok, "missing", miss)
+          PY
+          python3 fetch_covers.py || true
+
+      - name: Build
+        run: python3 build.py
+
+      - name: Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+        run: python3 deploy.py
