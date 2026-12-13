@@ -41,8 +41,8 @@ h1 .dot{color:#ff3b57}
 <a class="back" href="./">← 앱 차트로</a>
 <div class="kicker">FREE INVITES · 무료 나눔만</div>
 <h1>Invite<br>Exchange<span class="dot">.</span></h1>
-<p class="sub"><b>AI 초대권 나눔 · AI Agent Invites</b><br>흩어진 <b>AI 에이전트 초대코드</b>를 한곳에. 먼저 올라온 초대권부터 위에 있어요. 가입에 쓰면 '사용했어요'를 눌러 주세요. 남은 횟수가 줄고, 다 쓰면 자동으로 내려가요.<br><span class="en">Free AI agent invite codes in one place. Oldest first — tap “Used it” after signing up.</span></p>
-<div class="rules"><span>남은 횟수 실시간 · Live uses left</span><span>안 되는 코드는 신고 3번이면 숨김 · 3 reports hide it</span><span class="warn">판매·거래 금지 · No reselling</span></div>
+<p class="sub"><b>AI 초대권 나눔 · AI Agent Invites</b><br>흩어진 <b>AI 에이전트 초대코드</b>를 한곳에. 먼저 올라온 초대권부터 위에 있어요. 가입에 쓰면 '사용했어요'를 눌러 주세요. 남은 횟수가 줄고, 다 쓸 때까지 계속 남아 있어요.<br><span class="en">Free AI agent invite codes in one place. Oldest first — tap “Used it” after signing up.</span></p>
+<div class="rules"><span>남은 횟수 실시간 · Live uses left</span><span>다 쓸 때까지 계속 표시 · Stays until used up</span><span class="warn">판매·거래 금지 · No reselling</span></div>
 </header>
 
 <style>
@@ -116,6 +116,7 @@ h1 .dot{color:#ff3b57}
 .t-link{display:inline-block;font-size:14px;font-weight:800;color:#c8203d;text-decoration:none;margin:6px 0 2px;overflow-wrap:anywhere}
 .t-host{font-size:11.5px;color:#2b7a3f;font-weight:700;overflow-wrap:anywhere}
 .t-host.warn{color:#b3261e}
+.t-dead{font-size:12px;font-weight:800;color:#b3261e;margin-top:4px}
 .t-note{font-size:13px;color:#444;line-height:1.45;margin-top:4px}
 .t-meta{font-size:12px;color:#777;margin-top:8px}
 .t-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -147,6 +148,8 @@ const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", cue:"#ff6fb
 const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"keyringapp.ai 공식 링크만", cue:"cue.im 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만", other:"신생 에이전트의 공식 사이트 주소를 넣어 주세요. 단축 주소·메신저·파일·결제 링크는 받지 않아요"};
 let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},cue:{name:"Cue",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:true,open:true}};
 let invites = [], closed = 0, filter = "all";
+// 방금 올린 초대권: 서버 목록에 잡힐 때까지(최대 3분) 화면에서 빠지지 않게 붙잡아 둔다.
+const pending = new Map();
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {
@@ -192,6 +195,7 @@ function render(){
         ${link ? `<a class="t-link" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">초대 링크 열기 ↗</a><div class="t-host${services[i.service]?.open ? " warn" : ""}">${esc(hostOf(link))}${services[i.service]?.open ? " · 확인 안 된 주소예요. 열기 전에 주소를 꼭 확인하세요" : " · 공식 주소"}</div>` : ""}
         ${i.note ? `<p class="t-note">${esc(i.note)}</p>` : ""}
         <div class="t-meta">${by}${exp ? " · " + exp : ""}</div>
+        ${i.dead > 0 ? `<div class="t-dead">⚠ 안 된다는 신고 ${i.dead}건 · ${i.dead} report${i.dead>1?"s":""}</div>` : ""}
         <div class="t-actions">
           ${i.code ? `<button class="copy" data-code="${esc(i.code)}">코드 복사 · Copy</button>` : ""}
           <button class="use" data-id="${esc(i.id)}" ${used.has(i.id)?"disabled":""}>${used.has(i.id)?"사용 완료 · Used":"사용했어요 · Used it"}</button>
@@ -205,10 +209,15 @@ function render(){
 
 async function load(){
   try{
-    const r = await fetch("/api/invites", {cache:"no-store"});
+    const r = await fetch("/api/invites?t=" + Date.now(), {cache:"no-store"});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || "불러오기 실패");
     invites = j.invites || []; closed = j.closed || 0;
+    const now = Date.now();
+    for (const [id, p] of pending) {
+      if (invites.some(i => i.id === id) || now - p.at > 600000) pending.delete(id);
+      else invites.push(p.inv);
+    }
     if (j.services) services = j.services;
     fillServices(); render();
   }catch(e){
@@ -226,7 +235,8 @@ async function act(id, action, btn){
     store.add(action === "used" ? "inv-used" : "inv-dead", id);
     const inv = invites.find(x => x.id === id);
     if (inv && action === "used") inv.left = Math.max(0, inv.left - 1);
-    toast(action === "used" ? "고마워요! 남은 횟수를 줄였어요" : "신고했어요. 3번 쌓이면 숨겨져요");
+    if (inv && action === "dead") inv.dead = (inv.dead||0) + 1;
+    toast(action === "used" ? "고마워요! 남은 횟수를 줄였어요" : "신고했어요. 다른 분들께 경고로 보여요");
     render();
   }catch(e){ btn.disabled = false; toast(e.message); }
 }
@@ -274,7 +284,9 @@ $("f").addEventListener("submit", async e => {
     const r = await fetch("/api/invites", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || "올리지 못했어요");
+    pending.set(j.invite.id, {inv: j.invite, at: Date.now()});
     invites.push(j.invite); filter = "all"; render();
+    setTimeout(load, 4000);
     document.querySelector(".ticket:last-of-type")?.scrollIntoView({behavior:"smooth", block:"center"});
     msg.className = "msg ok"; msg.textContent = "올렸어요! 나눠 줘서 고마워요 🎟";
     ["f-code","f-link","f-note","f-exp","f-sname"].forEach(id => $(id).value = "");
