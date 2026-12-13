@@ -97,6 +97,9 @@ h1 .dot{color:#ff3b57}
 <div><label for="f-sns">내 SNS (선택)</label><select id="f-sns"><option value="">안 밝힘</option><option value="threads">Threads</option><option value="x">X</option></select></div>
 <div><label for="f-handle">아이디</label><input id="f-handle" maxlength="30" placeholder="@ 없이" autocomplete="off"></div>
 </div>
+<label for="f-pin">수정 비밀번호 (선택) · Edit PIN</label>
+<input id="f-pin" type="password" inputmode="numeric" maxlength="8" placeholder="숫자 4~8자리" autocomplete="new-password">
+<div class="hint">정해 두면 나중에 앱에서 확인한 실제 남은 횟수로 직접 고칠 수 있어요.</div>
 <button class="submit" id="submit">올리기 · Post</button>
 <div class="msg" id="fmsg" role="status"></div>
 </form>
@@ -116,6 +119,12 @@ h1 .dot{color:#ff3b57}
 .t-link{display:inline-block;font-size:14px;font-weight:800;color:#c8203d;text-decoration:none;margin:6px 0 2px;overflow-wrap:anywhere}
 .t-host{font-size:11.5px;color:#2b7a3f;font-weight:700;overflow-wrap:anywhere}
 .t-host.warn{color:#b3261e}
+.t-taken{font-size:12px;font-weight:800;color:#555;margin-top:4px}
+.t-actions .edit{border-color:#bbb;color:#555}
+.t-edit{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.t-edit[hidden]{display:none}
+.t-edit input{width:96px;border:1.5px solid #c9bfae;border-radius:10px;padding:8px 10px;background:#fff;font-size:16px;min-height:40px}
+.t-edit button{border:0;background:#111;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;min-height:40px;cursor:pointer}
 .t-dead{font-size:12px;font-weight:800;color:#b3261e;margin-top:4px}
 .t-note{font-size:13px;color:#444;line-height:1.45;margin-top:4px}
 .t-meta{font-size:12px;color:#777;margin-top:8px}
@@ -192,15 +201,22 @@ function render(){
       <div class="t-main">
         <div class="t-svc"><i style="background:${COLORS[i.service]||"#bbb"}"></i>${esc(svcName(i))}</div>
         ${i.code ? `<div class="t-code">${esc(i.code)}</div>` : ""}
-        ${link ? `<a class="t-link" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">초대 링크 열기 ↗</a><div class="t-host${services[i.service]?.open ? " warn" : ""}">${esc(hostOf(link))}${services[i.service]?.open ? " · 확인 안 된 주소예요. 열기 전에 주소를 꼭 확인하세요" : " · 공식 주소"}</div>` : ""}
+        ${link ? `<a class="t-link" data-id="${esc(i.id)}" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">초대 링크 열기 ↗</a><div class="t-host${services[i.service]?.open ? " warn" : ""}">${esc(hostOf(link))}${services[i.service]?.open ? " · 확인 안 된 주소예요. 열기 전에 주소를 꼭 확인하세요" : " · 공식 주소"}</div>` : ""}
         ${i.note ? `<p class="t-note">${esc(i.note)}</p>` : ""}
         <div class="t-meta">${by}${exp ? " · " + exp : ""}</div>
+        ${i.taken > 0 ? `<div class="t-taken">👀 ${i.taken}명이 가져감 · ${i.taken} took it</div>` : ""}
         ${i.dead > 0 ? `<div class="t-dead">⚠ 안 된다는 신고 ${i.dead}건 · ${i.dead} report${i.dead>1?"s":""}</div>` : ""}
         <div class="t-actions">
-          ${i.code ? `<button class="copy" data-code="${esc(i.code)}">코드 복사 · Copy</button>` : ""}
+          ${i.code ? `<button class="copy" data-id="${esc(i.id)}" data-code="${esc(i.code)}">코드 복사 · Copy</button>` : ""}
           <button class="use" data-id="${esc(i.id)}" ${used.has(i.id)?"disabled":""}>${used.has(i.id)?"사용 완료 · Used":"사용했어요 · Used it"}</button>
+          ${i.editable ? `<button class="edit" data-id="${esc(i.id)}">남은 횟수 고치기 · Edit</button>` : ""}
           <button class="dead" data-id="${esc(i.id)}" ${dead.has(i.id)?"disabled":""}>${dead.has(i.id)?"신고함 · Reported":"안 돼요 · Broken"}</button>
         </div>
+        ${i.editable ? `<form class="t-edit" data-id="${esc(i.id)}" hidden>
+          <input name="left" type="number" min="0" max="500" value="${i.left}" inputmode="numeric" aria-label="새 남은 횟수">
+          <input name="pin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" aria-label="수정 비밀번호" autocomplete="current-password">
+          <button>저장</button>
+        </form>` : ""}
       </div>
       <div class="t-stub"><div class="t-left">${i.left}<small>/ ${i.uses} 남음 · left</small></div><div class="t-bar"><span style="width:${pct}%"></span></div></div>
     </article>`;
@@ -244,10 +260,41 @@ async function act(id, action, btn){
 $("list").addEventListener("click", async e => {
   const b = e.target.closest("button"); if(!b) return;
   if (b.classList.contains("copy")){
-    try { await navigator.clipboard.writeText(b.dataset.code); toast("코드를 복사했어요. 가입에 쓰면 '사용했어요'를 눌러 주세요"); }
+    try { await navigator.clipboard.writeText(b.dataset.code); toast("코드를 복사했어요. 가입하면 '사용했어요'를 눌러 주세요"); }
     catch { toast("복사가 막혔어요. 코드를 길게 눌러 복사해 주세요"); }
+    take(b.dataset.id);
+  } else if (b.classList.contains("edit")) {
+    const f = document.querySelector(`.t-edit[data-id="${b.dataset.id}"]`);
+    if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector("input").focus(); }
   } else if (b.classList.contains("use")) act(b.dataset.id, "used", b);
   else if (b.classList.contains("dead")) act(b.dataset.id, "dead", b);
+});
+// 코드 복사·링크 열기는 기기당 한 번만 '가져감'으로 센다.
+function take(id){
+  if (!id || store.get("inv-take").has(id)) return;
+  store.add("inv-take", id);
+  const inv = invites.find(x => x.id === id); if (inv) { inv.taken = (inv.taken||0) + 1; render(); }
+  fetch("/api/invite-action", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({id, action:"take"}), keepalive:true}).catch(()=>{});
+}
+$("list").addEventListener("click", e => {
+  const a = e.target.closest("a.t-link"); if (!a) return;
+  take(a.dataset.id);
+  setTimeout(() => toast("가입하면 돌아와서 '사용했어요'를 눌러 주세요"), 300);
+});
+$("list").addEventListener("submit", async e => {
+  const f = e.target.closest("form.t-edit"); if (!f) return;
+  e.preventDefault();
+  const btn = f.querySelector("button"); btn.disabled = true;
+  try{
+    const r = await fetch("/api/invites", {method:"PATCH", headers:{"content-type":"application/json"}, body:JSON.stringify({id:f.dataset.id, left:f.left.value, pin:f.pin.value})});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || "고치지 못했어요");
+    const i = invites.findIndex(x => x.id === f.dataset.id);
+    if (i >= 0) invites[i] = Object.assign({}, invites[i], j.invite);
+    if (j.invite.left === 0) invites.splice(i, 1);
+    toast(j.invite.left === 0 ? "다 쓴 초대권으로 내렸어요" : `남은 횟수를 ${j.invite.left}회로 고쳤어요`);
+    render();
+  }catch(err){ btn.disabled = false; toast(err.message); }
 });
 $("chips").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; filter = b.dataset.k; render(); });
 
@@ -276,7 +323,7 @@ $("f").addEventListener("submit", async e => {
   const body = {
     service: k, serviceName: $("f-sname").value, code: $("f-code").value.replace(/^\s*(초대\s*)?(코드\s*[:：]?|code\s*[:：])\s*/i, "").replace(/\s+/g, ""),
     link: services[k]?.link ? $("f-link").value.trim() : "", uses: $("f-uses").value,
-    expires: $("f-exp").value, note: $("f-note").value, sns: $("f-sns").value, handle: $("f-handle").value
+    expires: $("f-exp").value, note: $("f-note").value, pin: $("f-pin").value.trim(), sns: $("f-sns").value, handle: $("f-handle").value
   };
   if (!body.code && !body.link){ msg.className = "msg err"; msg.textContent = "초대코드나 초대 링크 중 하나는 넣어 주세요"; return; }
   btn.disabled = true; msg.className = "msg"; msg.textContent = "올리는 중…";
@@ -289,7 +336,7 @@ $("f").addEventListener("submit", async e => {
     setTimeout(load, 4000);
     document.querySelector(".ticket:last-of-type")?.scrollIntoView({behavior:"smooth", block:"center"});
     msg.className = "msg ok"; msg.textContent = "올렸어요! 나눠 줘서 고마워요 🎟";
-    ["f-code","f-link","f-note","f-exp","f-sname"].forEach(id => $(id).value = "");
+    ["f-code","f-link","f-note","f-exp","f-sname","f-pin"].forEach(id => $(id).value = "");
   }catch(err){
     msg.className = "msg err"; msg.textContent = err.message;
     toast("올리지 못했어요: " + err.message);
