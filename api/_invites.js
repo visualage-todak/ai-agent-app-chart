@@ -10,6 +10,7 @@ const SERVICES = {
   pickle:   { name: "피클",      hosts: ["pickle.com", "www.pickle.com"] },
   keyring:  { name: "키링",      hosts: ["keyringapp.ai", "www.keyringapp.ai", "agentic.shopport.ai"] },
   cue:      { name: "Cue",      hosts: ["cue.im", "www.cue.im"] },
+  galvis:   { name: "갈비스",    hosts: ["galvis.galla.im", "galla.im", "www.galla.im"] },
   manus:    { name: "Manus",    hosts: ["manus.im", "www.manus.im"] },
   genspark: { name: "Genspark", hosts: ["genspark.ai", "www.genspark.ai"] },
   other:    { name: "기타",      hosts: ["*"] }, // 신생 에이전트: 아무 https 주소나 받되 아래 검사를 통과해야 함
@@ -45,6 +46,9 @@ const SEEDS = [
     link: "https://keyringapp.ai/invite?i=35Z8936T&share_id=915c50e6-3ecf-4300-b80f-b5926909ef68&share_channel=copy", uses: 10,
     note: "", sns: "threads", handle: "to.me.bang",
     expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
+  { id: "iseedgalvis01", service: "galvis", serviceName: "", code: "", link: "https://galvis.galla.im/i/me", uses: 20,
+    note: "전화도 대신 걸어 주고 최저가도 찾아 주는 나만의 에이전트. 초대로 가입하면 둘 다 티켓 1장씩", sns: "threads", handle: "to.me.bang",
+    expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 6, 20) },
   { id: "iseedcue00001", service: "cue", serviceName: "", code: "GUUY2", link: "https://cue.im/", uses: 10,
     note: "전화로 식당 예약·환불 요청까지 하는 AI 에이전트. 이 코드로 가입하면 사용 한도 1회 무료 초기화", sns: "threads", handle: "to.me.bang",
     expiresAt: null, createdAt: Date.UTC(2026, 11, 13, 0, 0) },
