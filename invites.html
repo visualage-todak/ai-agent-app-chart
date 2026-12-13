@@ -274,7 +274,7 @@ $("f").addEventListener("submit", async e => {
   const msg = $("fmsg"), btn = $("submit");
   const k = $("f-service").value;
   const body = {
-    service: k, serviceName: $("f-sname").value, code: $("f-code").value.trim(),
+    service: k, serviceName: $("f-sname").value, code: $("f-code").value.replace(/^\s*(초대\s*)?(코드\s*[:：]?|code\s*[:：])\s*/i, "").replace(/\s+/g, ""),
     link: services[k]?.link ? $("f-link").value.trim() : "", uses: $("f-uses").value,
     expires: $("f-exp").value, note: $("f-note").value, sns: $("f-sns").value, handle: $("f-handle").value
   };
@@ -290,7 +290,11 @@ $("f").addEventListener("submit", async e => {
     document.querySelector(".ticket:last-of-type")?.scrollIntoView({behavior:"smooth", block:"center"});
     msg.className = "msg ok"; msg.textContent = "올렸어요! 나눠 줘서 고마워요 🎟";
     ["f-code","f-link","f-note","f-exp","f-sname"].forEach(id => $(id).value = "");
-  }catch(err){ msg.className = "msg err"; msg.textContent = err.message; }
+  }catch(err){
+    msg.className = "msg err"; msg.textContent = err.message;
+    toast("올리지 못했어요: " + err.message);
+    msg.scrollIntoView({behavior:"smooth", block:"center"});
+  }
   btn.disabled = false;
 });
 
