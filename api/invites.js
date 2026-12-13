@@ -11,6 +11,17 @@ function reject(res, code, msg, why) {
   return res.status(code).json({ error: msg });
 }
 
+// 수정 비밀번호는 원문을 저장하지 않고 초대권 id를 섞은 해시로만 둔다.
+function pinHash(id, pin) { return crypto.createHash("sha256").update(`${id}:${pin}:${process.env.ABACUS_NAMESPACE || ""}`).digest("hex"); }
+// 운영자 기본 초대권(iseed…)은 환경변수 SEED_PIN으로 고친다.
+const isSeed = id => /^iseed/.test(id);
+const seedPinOk = (id, pin) => isSeed(id) && !!process.env.SEED_PIN && pin === process.env.SEED_PIN;
+function publicInvite(inv) {
+  const o = Object.assign({}, inv);
+  const editable = !!o.pinHash || (isSeed(o.id) && !!process.env.SEED_PIN);
+  delete o.pinHash; o.editable = editable; return o;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
@@ -21,12 +32,12 @@ module.exports = async (req, res) => {
       const live = [];
       let closed = 0;
       await Promise.all(all.map(async inv => {
-        const [used, dead] = await Promise.all([counter("get", `inv-used-${inv.id}`), counter("get", `inv-dead-${inv.id}`)]);
+        const [used, dead, taken] = await Promise.all([counter("get", `inv-used-${inv.id}`), counter("get", `inv-dead-${inv.id}`), counter("get", `inv-take-${inv.id}`)]);
         const left = Math.max(0, inv.uses - used);
         const expired = inv.expiresAt && inv.expiresAt < now;
         // 남은 횟수를 다 쓸 때까지 내리지 않는다. '안 돼요' 신고는 숨기지 않고 경고로만 보여 준다.
         if (left === 0 || expired) { closed++; return; }
-        live.push(Object.assign({}, inv, { used, dead, left }));
+        live.push(Object.assign(publicInvite(inv), { used, dead, taken, left }));
       }));
       live.sort((a, b) => a.createdAt - b.createdAt); // 먼저 올린 초대권부터 쓰이도록 오래된 순
       // 올리자마자 모두에게 보이도록 CDN에 캐시하지 않는다.
@@ -44,7 +55,34 @@ module.exports = async (req, res) => {
     catch { return res.status(502).json({ error: "delete failed" }); }
   }
 
-  if (req.method !== "POST") return res.status(405).json({ error: "GET/POST only" });
+  // 남은 횟수 고치기: 올릴 때 정한 수정 비밀번호(또는 관리자 키)가 맞으면 남은 횟수를 새로 정한다.
+  if (req.method === "PATCH") {
+    const b = readBody(req);
+    const id = typeof b.id === "string" && /^i[a-z0-9]{8,30}$/.test(b.id) ? b.id : "";
+    const left = Math.floor(Number(b.left));
+    if (!id) return reject(res, 400, "bad id");
+    if (!(left >= 0 && left <= 500)) return reject(res, 400, "남은 횟수는 0~500 사이로 적어 주세요");
+    if (await rateLimited(req, "invp-", 10)) return reject(res, 429, "너무 자주 시도했어요. 한 시간 뒤 다시 해 주세요", "patch rate limit");
+    try {
+      const inv = (await listInvites()).find(i => i.id === id);
+      if (!inv) return reject(res, 404, "초대권을 찾지 못했어요");
+      const admin = process.env.ADMIN_KEY && req.headers["x-admin-key"] === process.env.ADMIN_KEY;
+      const pinIn = String(b.pin || "");
+      const pinOk = (inv.pinHash && inv.pinHash === pinHash(id, pinIn)) || seedPinOk(id, pinIn);
+      if (!admin && !pinOk) {
+        const lockable = inv.pinHash || (isSeed(id) && process.env.SEED_PIN);
+        return reject(res, 403, lockable ? "수정 비밀번호가 맞지 않아요" : "이 초대권은 수정 비밀번호 없이 올라와서 고칠 수 없어요", `bad pin ${id}`);
+      }
+      const used = await counter("get", `inv-used-${id}`);
+      const updated = Object.assign({}, inv, { uses: used + left, editedAt: Date.now() });
+      await putInvite(updated);
+      return res.status(200).json({ invite: Object.assign(publicInvite(updated), { used, left }) });
+    } catch {
+      return res.status(502).json({ error: "저장에 실패했어요. 잠시 뒤 다시 해 주세요" });
+    }
+  }
+
+  if (req.method !== "POST") return res.status(405).json({ error: "GET/POST/PATCH only" });
 
   const b = readBody(req);
   const service = Object.prototype.hasOwnProperty.call(SERVICES, b.service) ? b.service : "";
@@ -56,6 +94,8 @@ module.exports = async (req, res) => {
   const note = clean(b.note, 80);
   const sns = b.sns === "x" ? "x" : b.sns === "threads" ? "threads" : "";
   const handle = clean(b.handle, 30).replace(/^@/, "");
+  const pin = clean(b.pin, 8);
+  if (pin && !/^\d{4,8}$/.test(pin)) return reject(res, 400, "수정 비밀번호는 숫자 4~8자리로 정해 주세요");
   let expiresAt = null;
 
   if (!service) return reject(res, 400, "서비스를 골라 주세요");
@@ -95,8 +135,9 @@ module.exports = async (req, res) => {
       service, serviceName, code, link, uses, note, sns, handle: handle || "", expiresAt,
       createdAt: Date.now(),
     };
+    if (pin) inv.pinHash = pinHash(inv.id, pin);
     await putInvite(inv);
-    return res.status(201).json({ invite: Object.assign({}, inv, { used: 0, dead: 0, left: uses }) });
+    return res.status(201).json({ invite: Object.assign(publicInvite(inv), { used: 0, dead: 0, taken: 0, left: uses }) });
   } catch {
     return res.status(502).json({ error: "저장에 실패했어요. 잠시 뒤 다시 해 주세요" });
   }
