@@ -2,12 +2,15 @@ import json
 
 data = json.load(open("data.json"))
 covers_ok = set(json.load(open("covers_ok.json")))
+# 기준값 자체가 축약 수치(8.6K 등)인 항목. 재수집값이 오면 postApprox가 덮는다.
+APPROX_BASE = {95}
 apps = []
 for id_, name, handle, sns, agent, base, prev, url in data:
     apps.append({
         "id": id_, "name": name, "handle": handle, "sns": sns,
         "agent": agent, "base": base, "prev": prev, "url": url,
         "cover": f"covers/{id_}.jpg" if str(id_) in covers_ok else None,
+        "approx": id_ in APPROX_BASE,
     })
 
 html = r"""<!DOCTYPE html>
@@ -179,7 +182,7 @@ footer{color:#777;font-size:12px;line-height:1.7;padding-top:22px}
 <button id="share-x">X에 공유</button>
 </div>
 <footer>
-'하트 순위'는 이 차트에서 받은 하트만 셉니다(동점이면 원글 좋아요가 많은 순). '원글 인기'는 Threads/X 원문 좋아요(최대 1시간 캐시)에 차트 하트를 더한 순위입니다. 하트는 방문자 전원이 공유하고, 기기당 앱별 1회만 눌립니다.<br>
+'하트 순위'는 이 차트에서 받은 하트만 셉니다(동점이면 원글 좋아요가 많은 순). '원글 인기'는 Threads/X 원문 좋아요(최대 1시간 캐시 재수집, 수집값보다 낮아져도 재수집값 사용·축약 수치는 ~ 근사값·재수집 실패 시 수집값 유지)에 차트 하트를 더한 순위입니다. 하트는 방문자 전원이 공유하고, 기기당 앱별 1회만 눌립니다.<br>
 친구 앱이 보이면 하트 눌러주고, 내 앱이 없으면 지금 등록해서 NEW로 데뷔시켜보세요. 앱 이름 영역을 누르면 Threads/X 원문으로 이동합니다.
 </footer>
 </div>
@@ -205,13 +208,16 @@ function renderMascots(){
 
 let counts = {};
 let postLikes = {};
+let postApprox = {};
 let liked = new Set(JSON.parse(localStorage.getItem("liked")||"[]"));
 let prevOrder = null;
 let countdown = 60;
 
 const CHART_LIMIT = 100;
 function hearts(a){ return counts[a.id]||0; }
-function origLikes(a){ return Math.max(a.base||0, postLikes[a.id]||0); }
+// 재수집한 원문 좋아요가 기준값보다 낮아도 그 값을 쓴다. 재수집 실패 시에만 기준값 유지.
+function origLikes(a){ return Object.prototype.hasOwnProperty.call(postLikes, a.id) ? postLikes[a.id] : (a.base||0); }
+function origApprox(a){ return Object.prototype.hasOwnProperty.call(postLikes, a.id) ? !!postApprox[a.id] : !!a.approx; }
 function total(a){ return origLikes(a) + hearts(a); }
 function score(a){ return mode==="heart" ? hearts(a) : total(a); }
 function fmt(n){ return n>=10000 ? (n/10000).toFixed(n>=100000?0:1).replace(/\.0$/,"")+"만" : n>=1000 ? (n/1000).toFixed(1).replace(/\.0$/,"")+"천" : String(n); }
@@ -282,14 +288,14 @@ function render(flashIds){
       : score(a) >= topScore
         ? `<div class="gap">1위와 동점! 하트 하나로 역전 가능</div>`
         : `<div class="gap">하트 ${need}개면 1위</div>`;
-    const sub = mode==="heart" && origLikes(a) ? `<div class="orig-likes">원글 좋아요 ${fmt(origLikes(a))}</div>` : "";
+    const sub = mode==="heart" && origLikes(a) ? `<div class="orig-likes">원글 좋아요 ${origApprox(a)?"~":""}${fmt(origLikes(a))}</div>` : "";
     return `${divider}<div class="row ${flashIds&&flashIds.has(a.id)?"flash":""}">
       <div class="rank">${rank}</div>${move}${cover}
       <a class="info" href="${esc(a.url)}"><div class="name">${esc(a.name)}</div>
       <div class="meta"><span class="badge b-${a.sns}">${a.sns==="x"?"X":"Threads"}</span> @${esc(a.handle)} · ${esc(a.agent||"미확인")} · <span class="orig">원문 ↗</span></div>${gap}${sub}</a>
       <button class="rowshare" data-id="${a.id}" aria-label="이 앱 공유">↗</button>
       <button class="like ${liked.has(a.id)?"liked":""}" data-id="${a.id}" aria-label="하트">
-        <div class="heart">♥</div><div class="cnt">${fmt(score(a))}</div>
+        <div class="heart">♥</div><div class="cnt">${mode==="orig"&&origApprox(a)?"~":""}${fmt(score(a))}</div>
       </button></div>`;
   }).join("") : `<p class="tabnote" style="padding:20px 2px">${esc(filter)}로 만든 앱이 아직 없어요. 첫 번째로 등록해 보세요!</p>`;
   document.querySelectorAll(".like").forEach(b=>b.onclick=()=>like(/^\d+$/.test(b.dataset.id)?Number(b.dataset.id):b.dataset.id));
@@ -396,6 +402,7 @@ async function loadPostLikes(){
       const r = await fetch("/api/postlikes?batch=" + batch);
       const j = await r.json();
       Object.assign(postLikes, j.likes || {});
+      Object.assign(postApprox, j.approx || {});
       totalBatches = j.totalBatches || 1;
       batch++;
       render(null);

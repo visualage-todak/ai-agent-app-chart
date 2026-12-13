@@ -3,6 +3,7 @@ const { POSTS, listEntries } = require("./_shared");
 const BATCH = 40;
 const CONCURRENCY = 8;
 
+// Returns {value, approx} or null. Abbreviated counts (2.2K, 1.3만) are approximate.
 function parseCount(text) {
   if (!text) return null;
   const t = String(text).trim().replace(/,/g, "");
@@ -10,11 +11,11 @@ function parseCount(text) {
   if (!m) return null;
   let v = parseFloat(m[1]);
   const suffix = (m[2] || "").toUpperCase();
-  if (suffix === "K" || suffix === "천") v *= suffix === "K" ? 1000 : 1000;
+  if (suffix === "K" || suffix === "천") v *= 1000;
   else if (suffix === "M") v *= 1000000;
   else if (suffix === "B") v *= 1000000000;
   else if (suffix === "만") v *= 10000;
-  return Math.round(v);
+  return { value: Math.round(v), approx: !!suffix };
 }
 
 async function fetchText(url, headers) {
@@ -35,7 +36,11 @@ async function threadsLikes(url) {
   const clean = url.replace(/\/+$/, "");
   const html = await fetchText(clean + "/embed", { "User-Agent": "Mozilla/5.0" });
   if (!html) return null;
-  const m = html.match(/ActionBarCount">([^<]+)</);
+  // Quoted posts embed their own ActionBar before the main post's.
+  // The main post's ActionBar follows PostDateContainer; take the first count after it.
+  const dateIdx = html.indexOf("PostDateContainer");
+  const scope = dateIdx >= 0 ? html.slice(dateIdx) : html;
+  const m = scope.match(/ActionBarCount">([^<]+)</);
   return m ? parseCount(m[1]) : null;
 }
 
@@ -51,7 +56,7 @@ async function xLikes(url) {
   if (!text) return null;
   try {
     const j = JSON.parse(text);
-    return typeof j.favorite_count === "number" ? j.favorite_count : null;
+    return typeof j.favorite_count === "number" ? { value: j.favorite_count, approx: false } : null;
   } catch {
     return null;
   }
@@ -70,17 +75,23 @@ module.exports = async (req, res) => {
   const slice = all.slice(batch * BATCH, (batch + 1) * BATCH);
 
   const likes = {};
+  const approx = {};
   let i = 0;
   async function worker() {
     while (i < slice.length) {
       const item = slice[i++];
-      const value = item.sns === "x" ? await xLikes(item.url) : await threadsLikes(item.url);
-      if (typeof value === "number") likes[item.id] = value;
+      const got = item.sns === "x" ? await xLikes(item.url) : await threadsLikes(item.url);
+      if (got && typeof got.value === "number") {
+        likes[item.id] = got.value;
+        if (got.approx) approx[item.id] = true;
+      }
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
+  // Refetched values are authoritative (even when lower than collected).
+  // Cache up to 1 hour at the edge.
   res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
   res.setHeader("Content-Type", "application/json");
-  res.status(200).json({ likes, batch, totalBatches, total: all.length, updatedAt: new Date().toISOString() });
+  res.status(200).json({ likes, approx, batch, totalBatches, total: all.length, updatedAt: new Date().toISOString() });
 };
