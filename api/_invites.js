@@ -58,12 +58,20 @@ function blobHeaders(extra) {
 }
 
 async function listInvites() {
-  const r = await fetch(`${BLOB_API}?prefix=invites/&limit=1000`, { headers: blobHeaders() });
-  if (!r.ok) throw new Error("blob list " + r.status);
-  const j = await r.json();
-  const blobs = (j.blobs || []).filter(b => b.pathname.endsWith(".json")).slice(0, 500);
+  // 개수 제한 없이 끝까지 읽고, 읽기 실패는 3번까지 다시 시도해 초대권이 빠지지 않게 한다.
+  let blobs = [], cursor = "";
+  do {
+    const r = await fetch(`${BLOB_API}?prefix=invites/&limit=1000${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`, { headers: blobHeaders() });
+    if (!r.ok) throw new Error("blob list " + r.status);
+    const j = await r.json();
+    blobs = blobs.concat((j.blobs || []).filter(b => b.pathname.endsWith(".json")));
+    cursor = j.hasMore ? j.cursor : "";
+  } while (cursor);
   const items = await Promise.all(blobs.map(async b => {
-    try { const rr = await fetch(b.url); return rr.ok ? await rr.json() : null; } catch { return null; }
+    for (let i = 0; i < 3; i++) {
+      try { const rr = await fetch(i ? `${b.url}?t=${Date.now()}` : b.url); if (rr.ok) return await rr.json(); } catch {}
+    }
+    return null;
   }));
   const stored = items.filter(i => i && i.id && i.service);
   return stored.concat(SEEDS.filter(s => !stored.some(i => i.id === s.id)));

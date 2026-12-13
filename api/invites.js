@@ -17,7 +17,8 @@ module.exports = async (req, res) => {
         const [used, dead] = await Promise.all([counter("get", `inv-used-${inv.id}`), counter("get", `inv-dead-${inv.id}`)]);
         const left = Math.max(0, inv.uses - used);
         const expired = inv.expiresAt && inv.expiresAt < now;
-        if (left === 0 || expired || dead >= DEAD_LIMIT) { closed++; return; }
+        // 남은 횟수를 다 쓸 때까지 내리지 않는다. '안 돼요' 신고는 숨기지 않고 경고로만 보여 준다.
+        if (left === 0 || expired) { closed++; return; }
         live.push(Object.assign({}, inv, { used, dead, left }));
       }));
       live.sort((a, b) => a.createdAt - b.createdAt); // 먼저 올린 초대권부터 쓰이도록 오래된 순
