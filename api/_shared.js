@@ -18,15 +18,22 @@ async function listEntries() {
   if (!r.ok) throw new Error("blob list " + r.status);
   const j = await r.json();
   const blobs = (j.blobs || []).filter(b => b.pathname.endsWith(".json")).slice(0, 500);
+  let failed = 0;
+  // 한 번 읽기 실패로 등록 앱이 빠지지 않도록 최대 3번까지 다시 읽는다.
   const entries = await Promise.all(blobs.map(async b => {
-    try {
-      const rr = await fetch(b.url);
-      if (!rr.ok) return null;
-      return await rr.json();
-    } catch { return null; }
+    for (let i = 0; i < 3; i++) {
+      try {
+        const rr = await fetch(i ? `${b.url}?t=${Date.now()}` : b.url);
+        if (rr.ok) return await rr.json();
+      } catch {}
+    }
+    failed++;
+    return null;
   }));
-  return entries.filter(e => e && e.id && e.name && e.url)
+  const list = entries.filter(e => e && e.id && e.name && e.url)
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  list.complete = failed === 0;
+  return list;
 }
 
 async function putEntry(entry) {
@@ -44,12 +51,20 @@ async function putEntry(entry) {
   return r.json();
 }
 
+// 관리자 삭제는 지우지 않고 hidden/ 으로 옮긴다. 실수로 지워도 되살릴 수 있다.
 async function deleteEntry(id) {
   const lr = await fetch(`${BLOB_API}?prefix=entries/${id}.json&limit=10`, { headers: blobHeaders() });
   if (!lr.ok) throw new Error("blob list " + lr.status);
   const lj = await lr.json();
   const target = (lj.blobs || []).find(b => b.pathname === `entries/${id}.json`);
   if (!target) return false;
+  const body = await (await fetch(`${target.url}?t=${Date.now()}`)).text();
+  const keep = await fetch(`${BLOB_API}/hidden/${id}.json`, {
+    method: "PUT",
+    headers: blobHeaders({ "x-content-type": "application/json", "x-add-random-suffix": "0", "x-vercel-blob-access": "public" }),
+    body,
+  });
+  if (!keep.ok) throw new Error("blob hide " + keep.status);
   const r = await fetch(BLOB_API + "/delete", {
     method: "POST",
     headers: blobHeaders({ "content-type": "application/json" }),

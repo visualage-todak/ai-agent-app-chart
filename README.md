@@ -89,6 +89,9 @@ Vercel 프로젝트 `ai-agent-app-chart`에 배포합니다. GitHub 레포를 Ve
 
 ## 관리자 삭제
 
+관리자 삭제는 파일을 지우지 않고 Blob의 `hidden/<id>.json`으로 옮깁니다. 되살리려면 그 파일을 `entries/<id>.json`으로 다시 옮기면 됩니다.
+등록 목록을 읽다가 일부가 실패하면 `/api/likes`가 `registeredComplete: false`를 주고, 페이지는 이미 보이던 등록 앱을 지우지 않습니다.
+
 등록 항목 id는 `/api/likes` 응답의 `registered` 배열에서 확인합니다.
 
 ```bash

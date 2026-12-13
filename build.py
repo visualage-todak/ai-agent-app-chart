@@ -300,6 +300,11 @@ document.getElementById("tab-heart").onclick = ()=>{ mode="heart"; render(null);
 document.getElementById("tab-orig").onclick = ()=>{ mode="orig"; render(null); };
 document.getElementById("filterclear").onclick = ()=>{ filter=null; render(null); };
 
+function savedRegistered(){
+  try { const v = JSON.parse(localStorage.getItem("registered") || "[]"); return Array.isArray(v) ? v.filter(a => a && a.id && a.name && a.url && a.isNew) : []; }
+  catch(e) { return []; }
+}
+
 async function load(){
   try{
     const r = await fetch("/api/likes");
@@ -307,7 +312,15 @@ async function load(){
     counts = j.counts || {};
     if (Array.isArray(j.registered)) {
       const base = APPS.filter(a => !a.isNew);
-      APPS = base.concat(j.registered);
+      let reg = j.registered;
+      // 서버가 등록 목록을 다 못 읽은 경우엔 이미 보이던 등록 앱을 지우지 않는다.
+      if (j.registeredComplete === false) {
+        const prev = APPS.filter(a => a.isNew).concat(savedRegistered());
+        prev.forEach(a => { if (!reg.some(r => r.id === a.id)) reg = reg.concat([a]); });
+      } else {
+        try { localStorage.setItem("registered", JSON.stringify(reg)); } catch(e) {}
+      }
+      APPS = base.concat(reg);
     }
     render(null);
     likesLoaded = true; markReady();
