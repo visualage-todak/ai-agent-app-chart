@@ -113,6 +113,8 @@ h1 .dot{color:#ff3b57}
 .t-svc i{width:12px;height:12px;border-radius:50%;display:block;flex:none}
 .t-code{font-family:Oswald,sans-serif;font-size:30px;font-weight:700;letter-spacing:.04em;margin:6px 0 2px;overflow-wrap:anywhere;line-height:1.1}
 .t-link{display:inline-block;font-size:14px;font-weight:800;color:#c8203d;text-decoration:none;margin:6px 0 2px;overflow-wrap:anywhere}
+.t-host{font-size:11.5px;color:#2b7a3f;font-weight:700;overflow-wrap:anywhere}
+.t-host.warn{color:#b3261e}
 .t-note{font-size:13px;color:#444;line-height:1.45;margin-top:4px}
 .t-meta{font-size:12px;color:#777;margin-top:8px}
 .t-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -140,9 +142,9 @@ h1 .dot{color:#ff3b57}
 
 <script>
 {
-const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
-const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"agentic.shopport.ai 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만"};
-let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:false}};
+const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", cue:"#ff6fb5", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
+const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"keyringapp.ai 공식 링크만", cue:"cue.im 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만", other:"신생 에이전트의 공식 사이트 주소를 넣어 주세요. 단축 주소·메신저·파일·결제 링크는 받지 않아요"};
+let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},cue:{name:"Cue",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:true,open:true}};
 let invites = [], closed = 0, filter = "all";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -152,6 +154,7 @@ const store = {
 };
 function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove("show"), 1800); }
 function svcName(i){ return i.service === "other" ? (i.serviceName || "기타") : (services[i.service]?.name || i.service); }
+function hostOf(u){ try { return new URL(u).hostname; } catch { return ""; } }
 function safeLink(u){ return /^https:\/\//.test(u || "") ? u : ""; }
 
 function renderChips(){
@@ -185,7 +188,7 @@ function render(){
       <div class="t-main">
         <div class="t-svc"><i style="background:${COLORS[i.service]||"#bbb"}"></i>${esc(svcName(i))}</div>
         ${i.code ? `<div class="t-code">${esc(i.code)}</div>` : ""}
-        ${link ? `<a class="t-link" href="${esc(link)}" target="_blank" rel="noopener nofollow">초대 링크 열기 ↗</a>` : ""}
+        ${link ? `<a class="t-link" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">초대 링크 열기 ↗</a><div class="t-host${services[i.service]?.open ? " warn" : ""}">${esc(hostOf(link))}${services[i.service]?.open ? " · 확인 안 된 주소예요. 열기 전에 주소를 꼭 확인하세요" : " · 공식 주소"}</div>` : ""}
         ${i.note ? `<p class="t-note">${esc(i.note)}</p>` : ""}
         <div class="t-meta">${by}${exp ? " · " + exp : ""}</div>
         <div class="t-actions">

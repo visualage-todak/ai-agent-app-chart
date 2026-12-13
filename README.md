@@ -104,7 +104,7 @@ curl -X DELETE "https://ai-agent-app-chart.vercel.app/api/invites?id=<id>" \
 ```
 
 초대권은 남은 횟수가 0이 되거나, 만료일이 지나거나, '안 돼요' 신고가 3번 쌓이면 목록에서 빠집니다.
-초대 링크는 `api/_invites.js`의 `SERVICES`에 적힌 공식 도메인만 받고, 판매·거래로 보이는 문구는 거절합니다.
+초대 링크는 `api/_invites.js`의 `SERVICES`에 적힌 공식 도메인만 받고('기타'는 https 도메인 주소면 받되 단축 주소·메신저·파일·결제 링크·IP 주소는 거절하고 화면에 "확인 안 된 주소"로 표시), 판매·거래로 보이는 문구는 거절합니다.
 새 서비스는 `SERVICES`에 이름과 공식 도메인을 추가하면 됩니다.
 
 ## 한계
