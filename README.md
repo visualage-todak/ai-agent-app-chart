@@ -67,6 +67,19 @@ npx vercel dev            # serverless 함수 포함 로컬 실행 (.env.local �
 정적 화면만 보려면 `index.html`을 브라우저로 열어도 되지만, 좋아요·등록
 API는 동작하지 않습니다.
 
+## 자동 배포 (GitHub Actions)
+
+`main`에 병합되면 `.github/workflows/deploy.yml`이 자동으로 썸네일 복원 → `build.py` → `deploy.py`를 실행해 Vercel에 배포합니다.
+처음 한 번만 저장소 **Settings → Secrets and variables → Actions**에 아래 두 값을 넣으면 됩니다.
+
+| 이름 | 값 |
+|---|---|
+| `VERCEL_TOKEN` | https://vercel.com/account/tokens 에서 만든 토큰 |
+| `VERCEL_TEAM_ID` | Vercel 팀 ID (기존 `deploy.py`에 쓰던 값) |
+
+썸네일(`covers/`)은 레포에 없어서, 배포 때마다 지금 운영 중인 사이트에서 받아 옵니다. 실패한 썸네일은 이니셜 커버로 보입니다.
+Actions 탭의 'Deploy to Vercel'에서 'Run workflow'로 수동 배포도 할 수 있습니다.
+
 ## 배포
 
 Vercel 프로젝트 `ai-agent-app-chart`에 배포합니다. GitHub 레포를 Vercel에
