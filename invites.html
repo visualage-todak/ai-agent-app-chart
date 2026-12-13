@@ -32,6 +32,7 @@ h1{font-family:Oswald,sans-serif;font-size:clamp(44px,12vw,84px);line-height:.95
 h1 .dot{color:#ff3b57}
 .sub{color:#bbb;font-size:15px;line-height:1.55}
 .sub b{color:#fff}
+.sub .en{display:block;color:#888;font-size:13px;margin-top:6px}
 .rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .rules span{font-size:12px;font-weight:700;border:1px solid #444;border-radius:14px;padding:4px 10px;color:#ddd}
 .rules span.warn{border-color:#ff3b57;color:#ff8a9c}
@@ -40,8 +41,8 @@ h1 .dot{color:#ff3b57}
 <a class="back" href="./">← 앱 차트로</a>
 <div class="kicker">FREE INVITES · 무료 나눔만</div>
 <h1>Invite<br>Exchange<span class="dot">.</span></h1>
-<p class="sub">흩어진 <b>AI 에이전트 초대코드</b>를 한곳에. 가입에 쓰면 '사용했어요'를 눌러 주세요. 남은 횟수가 줄고, 다 쓰면 자동으로 내려가요.</p>
-<div class="rules"><span>남은 횟수 실시간</span><span>안 되는 코드는 신고 3번이면 숨김</span><span class="warn">판매·거래 금지</span></div>
+<p class="sub"><b>AI 초대권 나눔 · AI Agent Invites</b><br>흩어진 <b>AI 에이전트 초대코드</b>를 한곳에. 먼저 올라온 초대권부터 위에 있어요. 가입에 쓰면 '사용했어요'를 눌러 주세요. 남은 횟수가 줄고, 다 쓰면 자동으로 내려가요.<br><span class="en">Free AI agent invite codes in one place. Oldest first — tap “Used it” after signing up.</span></p>
+<div class="rules"><span>남은 횟수 실시간 · Live uses left</span><span>안 되는 코드는 신고 3번이면 숨김 · 3 reports hide it</span><span class="warn">판매·거래 금지 · No reselling</span></div>
 </header>
 
 <style>
@@ -57,7 +58,7 @@ h1 .dot{color:#ff3b57}
 </style>
 <div class="bar">
 <span id="status">불러오는 중…</span>
-<button class="post" id="posttoggle" aria-expanded="false">🎟 내 초대권 올리기</button>
+<button class="post" id="posttoggle" aria-expanded="false">🎟 내 초대권 올리기 · Share yours</button>
 </div>
 
 <style>
@@ -75,7 +76,7 @@ h1 .dot{color:#ff3b57}
 .msg.err{color:#ff8a9c}.msg.ok{color:#2ee06f}
 </style>
 <section class="form" id="form" aria-labelledby="formH">
-<h2 id="formH">초대권 나누기</h2>
+<h2 id="formH">초대권 나누기 · Share an invite</h2>
 <p>공식 초대 링크나 코드만 올릴 수 있어요. 연락처·계좌 같은 개인정보는 적지 마세요.</p>
 <form id="f">
 <label for="f-service">서비스 *</label>
@@ -96,7 +97,7 @@ h1 .dot{color:#ff3b57}
 <div><label for="f-sns">내 SNS (선택)</label><select id="f-sns"><option value="">안 밝힘</option><option value="threads">Threads</option><option value="x">X</option></select></div>
 <div><label for="f-handle">아이디</label><input id="f-handle" maxlength="30" placeholder="@ 없이" autocomplete="off"></div>
 </div>
-<button class="submit" id="submit">올리기</button>
+<button class="submit" id="submit">올리기 · Post</button>
 <div class="msg" id="fmsg" role="status"></div>
 </form>
 </section>
@@ -192,12 +193,12 @@ function render(){
         ${i.note ? `<p class="t-note">${esc(i.note)}</p>` : ""}
         <div class="t-meta">${by}${exp ? " · " + exp : ""}</div>
         <div class="t-actions">
-          ${i.code ? `<button class="copy" data-code="${esc(i.code)}">코드 복사</button>` : ""}
-          <button class="use" data-id="${esc(i.id)}" ${used.has(i.id)?"disabled":""}>${used.has(i.id)?"사용 완료":"사용했어요"}</button>
-          <button class="dead" data-id="${esc(i.id)}" ${dead.has(i.id)?"disabled":""}>${dead.has(i.id)?"신고함":"안 돼요"}</button>
+          ${i.code ? `<button class="copy" data-code="${esc(i.code)}">코드 복사 · Copy</button>` : ""}
+          <button class="use" data-id="${esc(i.id)}" ${used.has(i.id)?"disabled":""}>${used.has(i.id)?"사용 완료 · Used":"사용했어요 · Used it"}</button>
+          <button class="dead" data-id="${esc(i.id)}" ${dead.has(i.id)?"disabled":""}>${dead.has(i.id)?"신고함 · Reported":"안 돼요 · Broken"}</button>
         </div>
       </div>
-      <div class="t-stub"><div class="t-left">${i.left}<small>/ ${i.uses} 남음</small></div><div class="t-bar"><span style="width:${pct}%"></span></div></div>
+      <div class="t-stub"><div class="t-left">${i.left}<small>/ ${i.uses} 남음 · left</small></div><div class="t-bar"><span style="width:${pct}%"></span></div></div>
     </article>`;
   }).join("");
 }
@@ -273,7 +274,8 @@ $("f").addEventListener("submit", async e => {
     const r = await fetch("/api/invites", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || "올리지 못했어요");
-    invites.unshift(j.invite); filter = "all"; render();
+    invites.push(j.invite); filter = "all"; render();
+    document.querySelector(".ticket:last-of-type")?.scrollIntoView({behavior:"smooth", block:"center"});
     msg.className = "msg ok"; msg.textContent = "올렸어요! 나눠 줘서 고마워요 🎟";
     ["f-code","f-link","f-note","f-exp","f-sname"].forEach(id => $(id).value = "");
   }catch(err){ msg.className = "msg err"; msg.textContent = err.message; }

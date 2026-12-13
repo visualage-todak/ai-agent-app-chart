@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
         if (left === 0 || expired || dead >= DEAD_LIMIT) { closed++; return; }
         live.push(Object.assign({}, inv, { used, dead, left }));
       }));
-      live.sort((a, b) => b.createdAt - a.createdAt);
+      live.sort((a, b) => a.createdAt - b.createdAt); // 먼저 올린 초대권부터 쓰이도록 오래된 순
       res.setHeader("Cache-Control", "public, s-maxage=20, stale-while-revalidate=20");
       return res.status(200).json({ invites: live, closed, services: Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, { name: v.name, link: v.hosts.length > 0, open: v.hosts[0] === "*" }])) });
     } catch (e) {
