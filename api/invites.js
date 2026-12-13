@@ -2,7 +2,14 @@ const crypto = require("crypto");
 const { SERVICES, DEAD_LIMIT, checkOpenLink, listInvites, putInvite, deleteInvite, counter, rateLimited, readBody, clean } = require("./_invites");
 
 // 판매·거래로 보이는 글은 받지 않는다.
-const SELL = /(판매|팝니다|삽니다|구매|입금|계좌|가격|₩|\d+\s*원|\$\s*\d|\bsell\b|\bbuy\b|\bprice\b|paypal|venmo)/i;
+// "1000원 상당 크레딧" 같은 혜택 안내는 통과시키고, 돈을 받고 파는 표현만 막는다.
+const SELL = /(판매|팝니다|삽니다|입금|계좌|송금|[\d,]+\s*원(에|씩)|₩\s*\d|\$\s*\d+\s*(each|per)|\bfor sale\b|\bselling\b|paypal|venmo)/i;
+
+// 거절 이유를 Vercel 로그에 남겨, "올렸는데 안 보여요"의 원인을 확인할 수 있게 한다.
+function reject(res, code, msg, why) {
+  console.log("invite rejected:", code, why || msg);
+  return res.status(code).json({ error: msg });
+}
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -42,7 +49,8 @@ module.exports = async (req, res) => {
   const b = readBody(req);
   const service = Object.prototype.hasOwnProperty.call(SERVICES, b.service) ? b.service : "";
   const serviceName = service === "other" ? clean(b.serviceName, 24) : "";
-  const code = clean(b.code, 40);
+  // "코드: KBT140", "KBT 140"처럼 붙여 넣어도 코드만 남긴다.
+  const code = clean(String(b.code || "").replace(/^\s*(초대\s*)?(코드\s*[:：]?|code\s*[:：])\s*/i, "").replace(/\s+/g, ""), 40);
   const link = clean(b.link, 300);
   const uses = Math.floor(Number(b.uses));
   const note = clean(b.note, 80);
@@ -50,38 +58,38 @@ module.exports = async (req, res) => {
   const handle = clean(b.handle, 30).replace(/^@/, "");
   let expiresAt = null;
 
-  if (!service) return res.status(400).json({ error: "서비스를 골라 주세요" });
-  if (service === "other" && !serviceName) return res.status(400).json({ error: "서비스 이름을 적어 주세요" });
-  if (!code && !link) return res.status(400).json({ error: "초대코드나 초대 링크 중 하나는 있어야 해요" });
-  if (code && !/^[A-Za-z0-9_-]{3,40}$/.test(code)) return res.status(400).json({ error: "초대코드는 영문·숫자만 넣어 주세요" });
+  if (!service) return reject(res, 400, "서비스를 골라 주세요");
+  if (service === "other" && !serviceName) return reject(res, 400, "서비스 이름을 적어 주세요");
+  if (!code && !link) return reject(res, 400, "초대코드나 초대 링크 중 하나는 있어야 해요");
+  if (code && !/^[A-Za-z0-9_-]{3,40}$/.test(code)) return reject(res, 400, "초대코드는 영문·숫자만 넣어 주세요");
   if (link) {
     const hosts = SERVICES[service].hosts;
     let u;
-    try { u = new URL(link); } catch { return res.status(400).json({ error: "초대 링크 형식이 이상해요" }); }
-    if (!hosts.length) return res.status(400).json({ error: `${SERVICES[service].name}은(는) 코드로만 올릴 수 있어요` });
+    try { u = new URL(link); } catch { return reject(res, 400, "초대 링크 형식이 이상해요"); }
+    if (!hosts.length) return reject(res, 400, `${SERVICES[service].name}은(는) 코드로만 올릴 수 있어요`);
     if (hosts[0] === "*") {
       const why = checkOpenLink(u);
-      if (why) return res.status(400).json({ error: why });
+      if (why) return reject(res, 400, why);
     } else if (u.protocol !== "https:" || !hosts.includes(u.hostname)) {
-      return res.status(400).json({ error: `${hosts[0]} 공식 초대 링크만 올릴 수 있어요` });
+      return reject(res, 400, `${hosts[0]} 공식 초대 링크만 올릴 수 있어요`);
     }
   }
-  if (!(uses >= 1 && uses <= 500)) return res.status(400).json({ error: "남은 횟수는 1~500 사이로 적어 주세요" });
+  if (!(uses >= 1 && uses <= 500)) return reject(res, 400, "남은 횟수는 1~500 사이로 적어 주세요");
   if (b.expires) {
     const d = new Date(String(b.expires) + "T23:59:59+09:00");
-    if (isNaN(d)) return res.status(400).json({ error: "만료일 형식이 이상해요" });
-    if (d.getTime() < Date.now()) return res.status(400).json({ error: "이미 지난 만료일이에요" });
+    if (isNaN(d)) return reject(res, 400, "만료일 형식이 이상해요");
+    if (d.getTime() < Date.now()) return reject(res, 400, "이미 지난 만료일이에요");
     expiresAt = d.getTime();
   }
-  if (handle && !/^[A-Za-z0-9._]{1,30}$/.test(handle)) return res.status(400).json({ error: "아이디 형식이 이상해요" });
-  if (SELL.test(note) || SELL.test(serviceName)) return res.status(400).json({ error: "판매·거래 글은 올릴 수 없어요. 무료 나눔만 받아요" });
+  if (handle && !/^[A-Za-z0-9._]{1,30}$/.test(handle)) return reject(res, 400, "아이디 형식이 이상해요");
+  if (SELL.test(note) || SELL.test(serviceName)) return reject(res, 400, "판매·거래 글은 올릴 수 없어요. 무료 나눔만 받아요");
 
-  if (await rateLimited(req, "inv-", 5)) return res.status(429).json({ error: "한 시간에 5개까지만 올릴 수 있어요" });
+  if (await rateLimited(req, "inv-", 20)) return reject(res, 429, "한 시간에 20개까지만 올릴 수 있어요", "rate limit");
 
   try {
     const existing = await listInvites();
     const dup = existing.some(i => i.service === service && ((code && i.code === code) || (link && i.link === link)));
-    if (dup) return res.status(409).json({ error: "이미 올라와 있는 초대권이에요" });
+    if (dup) return reject(res, 409, "이미 같은 코드가 올라와 있어요. 목록에서 찾아보세요", `dup ${service} ${code || link}`);
     const inv = {
       id: "i" + Date.now().toString(36) + crypto.randomBytes(4).toString("hex"),
       service, serviceName, code, link, uses, note, sns, handle: handle || "", expiresAt,
