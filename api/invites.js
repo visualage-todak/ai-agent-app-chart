@@ -15,11 +15,12 @@ function reject(res, code, msg, why) {
 function pinHash(id, pin) { return crypto.createHash("sha256").update(`${id}:${pin}:${process.env.ABACUS_NAMESPACE || ""}`).digest("hex"); }
 // 운영자 기본 초대권(iseed…)은 환경변수 SEED_PIN으로 고친다.
 const isSeed = id => /^iseed/.test(id);
-const seedPinOk = (id, pin) => isSeed(id) && !!process.env.SEED_PIN && pin === process.env.SEED_PIN;
+// SEED_PIN은 운영자 비밀번호: 기본 초대권은 물론 모든 초대권을 고칠 수 있다.
+const ownerPinOk = pin => !!process.env.SEED_PIN && pin === process.env.SEED_PIN;
 function publicInvite(inv) {
   const o = Object.assign({}, inv);
   const editable = !!o.pinHash || (isSeed(o.id) && !!process.env.SEED_PIN);
-  delete o.pinHash; o.editable = editable; return o;
+  delete o.pinHash; delete o.ownerHash; o.editable = editable; return o;
 }
 
 module.exports = async (req, res) => {
@@ -68,10 +69,13 @@ module.exports = async (req, res) => {
       if (!inv) return reject(res, 404, "초대권을 찾지 못했어요");
       const admin = process.env.ADMIN_KEY && req.headers["x-admin-key"] === process.env.ADMIN_KEY;
       const pinIn = String(b.pin || "");
-      const pinOk = (inv.pinHash && inv.pinHash === pinHash(id, pinIn)) || seedPinOk(id, pinIn);
+      const tokenIn = String(b.token || "");
+      // 올린 기기에 저장된 수정 열쇠, 올릴 때 정한 비밀번호, 운영자 비밀번호 중 하나면 된다.
+      const pinOk = (inv.ownerHash && tokenIn && inv.ownerHash === pinHash(id, "t:" + tokenIn))
+        || (inv.pinHash && pinIn && inv.pinHash === pinHash(id, pinIn))
+        || ownerPinOk(pinIn);
       if (!admin && !pinOk) {
-        const lockable = inv.pinHash || (isSeed(id) && process.env.SEED_PIN);
-        return reject(res, 403, lockable ? "수정 비밀번호가 맞지 않아요" : "이 초대권은 수정 비밀번호 없이 올라와서 고칠 수 없어요", `bad pin ${id}`);
+        return reject(res, 403, tokenIn ? "이 기기에서 올린 초대권이 아니에요" : "비밀번호가 맞지 않아요", `bad pin ${id}`);
       }
       const used = await counter("get", `inv-used-${id}`);
       const updated = Object.assign({}, inv, { uses: used + left, editedAt: Date.now() });
@@ -136,8 +140,11 @@ module.exports = async (req, res) => {
       createdAt: Date.now(),
     };
     if (pin) inv.pinHash = pinHash(inv.id, pin);
+    // 올린 사람 기기에만 주는 수정 열쇠. 서버에는 해시만 남긴다.
+    const ownerToken = crypto.randomBytes(16).toString("hex");
+    inv.ownerHash = pinHash(inv.id, "t:" + ownerToken);
     await putInvite(inv);
-    return res.status(201).json({ invite: Object.assign(publicInvite(inv), { used: 0, dead: 0, taken: 0, left: uses }) });
+    return res.status(201).json({ invite: Object.assign(publicInvite(inv), { used: 0, dead: 0, taken: 0, left: uses }), ownerToken });
   } catch {
     return res.status(502).json({ error: "저장에 실패했어요. 잠시 뒤 다시 해 주세요" });
   }
