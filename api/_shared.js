@@ -14,10 +14,15 @@ function blobHeaders(extra) {
 }
 
 async function listEntries() {
-  const r = await fetch(`${BLOB_API}?prefix=entries/&limit=1000`, { headers: blobHeaders() });
-  if (!r.ok) throw new Error("blob list " + r.status);
-  const j = await r.json();
-  const blobs = (j.blobs || []).filter(b => b.pathname.endsWith(".json")).slice(0, 500);
+  // 직접 등록한 앱은 개수 제한 없이 전부 읽는다(1000개씩 페이지로).
+  let blobs = [], cursor = "";
+  do {
+    const r = await fetch(`${BLOB_API}?prefix=entries/&limit=1000${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`, { headers: blobHeaders() });
+    if (!r.ok) throw new Error("blob list " + r.status);
+    const j = await r.json();
+    blobs = blobs.concat((j.blobs || []).filter(b => b.pathname.endsWith(".json")));
+    cursor = j.hasMore ? j.cursor : "";
+  } while (cursor);
   let failed = 0;
   // 한 번 읽기 실패로 등록 앱이 빠지지 않도록 최대 3번까지 다시 읽는다.
   const entries = await Promise.all(blobs.map(async b => {
