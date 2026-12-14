@@ -99,7 +99,7 @@ h1 .dot{color:#ff3b57}
 </div>
 <label for="f-pin">수정 비밀번호 (선택) · Edit PIN</label>
 <input id="f-pin" type="password" inputmode="numeric" maxlength="8" placeholder="숫자 4~8자리" autocomplete="new-password">
-<div class="hint">정해 두면 나중에 앱에서 확인한 실제 남은 횟수로 직접 고칠 수 있어요.</div>
+<div class="hint">올린 이 기기에서는 비밀번호 없이도 고칠 수 있어요. 다른 기기에서도 고치려면 정해 두세요.</div>
 <button class="submit" id="submit">올리기 · Post</button>
 <div class="msg" id="fmsg" role="status"></div>
 </form>
@@ -125,6 +125,8 @@ h1 .dot{color:#ff3b57}
 .t-edit[hidden]{display:none}
 .t-edit input{width:96px;border:1.5px solid #c9bfae;border-radius:10px;padding:8px 10px;background:#fff;font-size:16px;min-height:40px}
 .t-edit button{border:0;background:#111;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;min-height:40px;cursor:pointer}
+.t-mine{align-self:center;font-size:12px;font-weight:800;color:#2b7a3f}
+.foot a{color:#999}
 .t-dead{font-size:12px;font-weight:800;color:#b3261e;margin-top:4px}
 .t-note{font-size:13px;color:#444;line-height:1.45;margin-top:4px}
 .t-meta{font-size:12px;color:#777;margin-top:8px}
@@ -147,7 +149,7 @@ h1 .dot{color:#ff3b57}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 <main class="list" id="list" aria-live="polite"></main>
-<p class="foot">이 페이지는 각 서비스와 관계없는 이용자 나눔 게시판이에요. 공식 도메인 링크만 받지만, 가입 전에 주소를 한 번 더 확인하세요. 판매·거래 글과 개인정보가 담긴 글은 삭제됩니다.</p>
+<p class="foot">이 페이지는 각 서비스와 관계없는 이용자 나눔 게시판이에요. 공식 도메인 링크만 받지만, 가입 전에 주소를 한 번 더 확인하세요. 판매·거래 글과 개인정보가 담긴 글은 삭제됩니다. <a href="#manage" id="managelink">운영자 수정</a></p>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -168,6 +170,12 @@ const store = {
 function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove("show"), 1800); }
 function svcName(i){ return i.service === "other" ? (i.serviceName || "기타") : (services[i.service]?.name || i.service); }
 function hostOf(u){ try { return new URL(u).hostname; } catch { return ""; } }
+// 올린 사람 기기에 저장되는 수정 열쇠: 비밀번호를 안 정해도 그 기기에선 고칠 수 있다.
+function ownerTokens(){ try { return JSON.parse(localStorage.getItem("inv-owner") || "{}"); } catch { return {}; } }
+function ownerToken(id){ return ownerTokens()[id] || ""; }
+function saveOwnerToken(id, t){ try { const m = ownerTokens(); m[id] = t; localStorage.setItem("inv-owner", JSON.stringify(m)); } catch {} }
+let manage = location.hash === "#manage";
+function canEdit(i){ return manage || i.editable || !!ownerToken(i.id); }
 function safeLink(u){ return /^https:\/\//.test(u || "") ? u : ""; }
 
 function renderChips(){
@@ -209,12 +217,12 @@ function render(){
         <div class="t-actions">
           ${i.code ? `<button class="copy" data-id="${esc(i.id)}" data-code="${esc(i.code)}">코드 복사 · Copy</button>` : ""}
           <button class="use" data-id="${esc(i.id)}" ${used.has(i.id)?"disabled":""}>${used.has(i.id)?"사용 완료 · Used":"사용했어요 · Used it"}</button>
-          ${i.editable ? `<button class="edit" data-id="${esc(i.id)}">남은 횟수 고치기 · Edit</button>` : ""}
+          ${canEdit(i) ? `<button class="edit" data-id="${esc(i.id)}">남은 횟수 고치기 · Edit</button>` : ""}
           <button class="dead" data-id="${esc(i.id)}" ${dead.has(i.id)?"disabled":""}>${dead.has(i.id)?"신고함 · Reported":"안 돼요 · Broken"}</button>
         </div>
-        ${i.editable ? `<form class="t-edit" data-id="${esc(i.id)}" hidden>
+        ${canEdit(i) ? `<form class="t-edit" data-id="${esc(i.id)}" hidden>
           <input name="left" type="number" min="0" max="500" value="${i.left}" inputmode="numeric" aria-label="새 남은 횟수">
-          <input name="pin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" aria-label="수정 비밀번호" autocomplete="current-password">
+          ${ownerToken(i.id) && !manage ? `<span class="t-mine">내가 올린 초대권</span>` : `<input name="pin" type="password" inputmode="numeric" maxlength="8" placeholder="${manage ? "운영자 비번" : "비밀번호"}" aria-label="수정 비밀번호" autocomplete="current-password">`}
           <button>저장</button>
         </form>` : ""}
       </div>
@@ -286,7 +294,7 @@ $("list").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = f.querySelector("button"); btn.disabled = true;
   try{
-    const r = await fetch("/api/invites", {method:"PATCH", headers:{"content-type":"application/json"}, body:JSON.stringify({id:f.dataset.id, left:f.left.value, pin:f.pin.value})});
+    const r = await fetch("/api/invites", {method:"PATCH", headers:{"content-type":"application/json"}, body:JSON.stringify({id:f.dataset.id, left:f.left.value, pin:f.pin ? f.pin.value : "", token: manage ? "" : ownerToken(f.dataset.id)})});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || "고치지 못했어요");
     const i = invites.findIndex(x => x.id === f.dataset.id);
@@ -296,6 +304,7 @@ $("list").addEventListener("submit", async e => {
     render();
   }catch(err){ btn.disabled = false; toast(err.message); }
 });
+window.addEventListener("hashchange", () => { manage = location.hash === "#manage"; render(); if (manage) toast("운영자 수정 모드: 모든 초대권을 운영자 비밀번호로 고칠 수 있어요"); });
 $("chips").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; filter = b.dataset.k; render(); });
 
 function fillServices(){
@@ -332,6 +341,7 @@ $("f").addEventListener("submit", async e => {
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || "올리지 못했어요");
     pending.set(j.invite.id, {inv: j.invite, at: Date.now()});
+    if (j.ownerToken) saveOwnerToken(j.invite.id, j.ownerToken);
     invites.push(j.invite); filter = "all"; render();
     setTimeout(load, 4000);
     document.querySelector(".ticket:last-of-type")?.scrollIntoView({behavior:"smooth", block:"center"});
