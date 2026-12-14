@@ -80,6 +80,8 @@ API는 동작하지 않습니다.
 썸네일(`covers/`)은 레포에 없어서, 배포 때마다 지금 운영 중인 사이트에서 받아 옵니다. 실패한 썸네일은 이니셜 커버로 보입니다.
 Actions 탭의 'Deploy to Vercel'에서 'Run workflow'로 수동 배포도 할 수 있습니다.
 
+**수동 배포 주의:** `main`에 병합하면 자동 배포되므로 손으로 `deploy.py`를 돌릴 필요가 없습니다. 꼭 돌려야 한다면 먼저 `git pull`로 최신 `main`을 받으세요. 예전 사본으로 배포하면 최근 변경이 사이트에서 사라집니다.
+
 ## 배포
 
 Vercel 프로젝트 `ai-agent-app-chart`에 배포합니다. GitHub 레포를 Vercel에
