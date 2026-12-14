@@ -155,9 +155,9 @@ h1 .dot{color:#ff3b57}
 
 <script>
 {
-const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", cue:"#ff6fb5", galvis:"#5bb4d6", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
-const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"keyringapp.ai 공식 링크만", cue:"cue.im 공식 링크만", galvis:"galvis.galla.im 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만", other:"신생 에이전트의 공식 사이트 주소를 넣어 주세요. 단축 주소·메신저·파일·결제 링크는 받지 않아요"};
-let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},cue:{name:"Cue",link:true},galvis:{name:"갈비스",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:true,open:true}};
+const COLORS = {muse:"#7b6cff", pickle:"#3ccf6e", keyring:"#ff9f43", cue:"#ff6fb5", galvis:"#5bb4d6", hark:"#f2c94c", manus:"#2dd4bf", genspark:"#4dd6ff", other:"#bbbbbb"};
+const HINTS = {pickle:"pickle.com 공식 링크만", keyring:"keyringapp.ai 공식 링크만", cue:"cue.im 공식 링크만", galvis:"galvis.galla.im 공식 링크만", hark:"hark.com 공식 링크만", manus:"manus.im 공식 링크만", genspark:"genspark.ai 공식 링크만", other:"신생 에이전트의 공식 사이트 주소를 넣어 주세요. 단축 주소·메신저·파일·결제 링크는 받지 않아요"};
+let services = {muse:{name:"뮤즈",link:false},pickle:{name:"피클",link:true},keyring:{name:"키링",link:true},cue:{name:"Cue",link:true},galvis:{name:"갈비스",link:true},hark:{name:"하크",link:true},manus:{name:"Manus",link:true},genspark:{name:"Genspark",link:true},other:{name:"기타",link:true,open:true}};
 let invites = [], closed = 0, filter = "all";
 // 방금 올린 초대권: 서버 목록에 잡힐 때까지(최대 3분) 화면에서 빠지지 않게 붙잡아 둔다.
 const pending = new Map();
